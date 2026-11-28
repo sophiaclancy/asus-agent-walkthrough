@@ -1,0 +1,1106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProArt Agent · demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Roboto:wght@400;500&family=Roboto+Mono:wght@400&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+:root{
+  --canvas:#0B0B0B; --window:#101010; --rail:#131313; --panel:#161616; --raised:#1F1F1F; --hover:#282828;
+  --border:#272625; --border-strong:#3C3A37;
+  --text:#F2F0EC; --text2:#B5B0A8; --text3:#8A857E;
+  --gold:#CDAB82; --gold-soft:#2A241C; --gold-deep:#9A7A59; --ink:#14110D;
+  --grad:linear-gradient(100deg,#DFC9A9 0%,#CDAB82 55%,#B39168 100%);
+  --red:#F2555A; --red-soft:rgba(242,85,90,.14);
+  --stone:#ECEAE5; --site-ink:#1E1F21; --slate:#5D6670;
+  --title:'Figtree',system-ui,sans-serif; --body:'Roboto',system-ui,sans-serif; --mono:'Roboto Mono',ui-monospace,monospace; --serif:'DM Serif Display',Georgia,serif;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#000;color:var(--text);font:14px/1.45 var(--body);-webkit-font-smoothing:antialiased;overflow:hidden}
+::selection{background:var(--gold);color:var(--ink)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:6px}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:8px}::-webkit-scrollbar-track{background:transparent}
+input::placeholder,textarea::placeholder{color:var(--text3)}
+
+/* stage scales a 1440x900 desktop to fit any laptop */
+#stage{position:absolute;left:50%;top:50%;width:1440px;height:900px;transform-origin:center;background:var(--canvas);overflow:hidden}
+
+/* app chrome */
+.app{position:absolute;inset:0;display:grid;grid-template-rows:38px 1fr 48px;}
+.tabs{display:flex;align-items:center;gap:4px;padding:0 10px;background:var(--rail);border-bottom:1px solid var(--border)}
+.tab{height:28px;padding:0 12px;border-radius:7px;color:var(--text3);font-size:13px;display:flex;align-items:center;gap:8px}
+.tab:hover{color:var(--text2);background:var(--panel)}
+.tab.on{background:var(--raised);color:var(--text)}
+.tab .appdot{width:14px;height:14px;border-radius:4px;display:grid;place-items:center;font:500 8px var(--mono);background:var(--hover);color:var(--text2)}
+.tabs .spacer{flex:1}
+.taskbar{flex:1;display:flex;justify-content:center;align-items:center;gap:10px;min-width:0;padding:0 16px}
+.taskbar b{font:600 11.5px var(--title);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);background:var(--gold);border-radius:999px;padding:3px 10px;white-space:nowrap}
+.taskbar span{font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qrow textarea.m2{width:100%;height:64px;margin-top:8px;background:var(--panel);border:1px solid var(--border-strong);border-radius:10px;padding:10px 12px;resize:none;font-size:13.5px}
+.worth{display:flex;gap:8px;margin-top:8px}.worth button{height:36px;padding:0 16px;border-radius:9px;border:1px solid var(--border-strong);color:var(--text2)}.worth button.on{background:var(--gold);border-color:var(--gold);color:var(--ink);font-weight:600}
+.fac .flog{font-size:11.5px;color:var(--text2);margin-top:6px;display:grid;gap:3px}.fac .flog i{font-style:normal;color:var(--text3)}
+.fac .src{font-size:10px;color:var(--text3);text-align:right;margin-top:3px}
+.tabs .toolbtn{height:28px;padding:0 12px;border-radius:7px;border:1px solid var(--border-strong);color:var(--text);font-size:13px}
+.tabs .toolbtn:hover{background:var(--raised)}
+.tabs .toolbtn.gold{background:var(--grad);color:var(--ink);border:0;font-weight:500}
+.work{display:grid;grid-template-columns:200px 1fr 250px;min-height:0}
+.work.review{grid-template-columns:200px 1fr 330px}
+.work.docmode{grid-template-columns:1fr}
+.panel{background:var(--rail);border-right:1px solid var(--border);padding:14px 10px;overflow:auto;min-height:0}
+.panel.right{border-right:0;border-left:1px solid var(--border);padding:14px 14px}
+.ph{font:600 12px var(--title);color:var(--text);padding:0 6px 10px}
+.layer{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:6px;color:var(--text2);font-size:12.5px}
+.layer.l2{padding-left:22px}.layer.l3{padding-left:36px}
+.layer.on{background:var(--hover);color:var(--text)}
+.layer svg{flex:none;opacity:.7}
+.prop{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:12.5px;color:var(--text3)}
+.prop b{font-weight:400;color:var(--text2);text-align:right}
+.psec{border-top:1px solid var(--border);margin-top:10px;padding-top:12px}
+.psec h4{font:600 12px var(--title);color:var(--text);margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+.selectbox{width:100%;height:32px;border-radius:7px;background:var(--panel);border:1px solid var(--border-strong);padding:0 10px;font:12.5px var(--mono);color:var(--text)}
+.selectbox.want{border:1px dashed var(--gold);box-shadow:0 0 0 3px rgba(205,171,130,.14)}
+.mono{font-family:var(--mono);font-size:11.5px}
+.tiny{font-size:12px;color:var(--text3)}
+.changed{display:inline-flex;gap:6px;align-items:center;font-size:11.5px;color:var(--gold);margin-top:8px}
+.changed button{color:var(--text2);text-decoration:underline;text-underline-offset:3px}
+
+/* canvas */
+.canvas{position:relative;overflow:hidden;background:var(--canvas);background-image:radial-gradient(rgba(255,255,255,.035) 1px,transparent 1px);background-size:20px 20px}
+.frame-label{font-size:11.5px;color:var(--text3);margin-bottom:6px;display:flex;gap:10px;align-items:center}
+.frame-wrap{position:absolute;left:50%;top:44px;transform:translateX(-50%)}
+.viewtoggle{position:absolute;right:16px;top:12px;display:flex;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:2px;z-index:5}
+.viewtoggle button{height:26px;padding:0 10px;border-radius:6px;font-size:12px;color:var(--text3);display:flex;gap:6px;align-items:center}
+.viewtoggle button.on{background:var(--hover);color:var(--text)}
+
+/* the site (scenario content, Arden Hale) */
+.site{background:var(--stone);color:var(--site-ink);font-family:var(--body);position:relative}
+.site.desk{width:700px;padding:26px 34px 30px}
+.site.phone{width:320px;padding:18px 16px 22px;border-radius:22px;outline:8px solid #1b1b1b}
+.site .nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+.site .wm{font:400 14px var(--serif);letter-spacing:.18em}
+.site .links{display:flex;gap:18px;font-size:12px}
+.site .burger{width:18px;height:10px;border-top:1.5px solid var(--site-ink);border-bottom:1.5px solid var(--site-ink)}
+.site h1{font:400 40px/1 var(--serif);letter-spacing:-.01em;margin-bottom:16px}
+.site.phone h1{font-size:30px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;position:relative}
+.chip{height:28px;padding:0 12px;border:1px solid #C9C5BD;background:transparent;font-size:12px;color:var(--site-ink);border-radius:2px}
+.chip.on{background:var(--site-ink);color:var(--stone);border-color:var(--site-ink)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.site.phone .grid{grid-template-columns:1fr;gap:12px}
+.card .ph-img{aspect-ratio:16/10;overflow:hidden;position:relative;background:#cfd6da}
+.card .ph-img svg{display:block;width:100%;height:100%}
+.card .ph-img .file{position:absolute;left:6px;bottom:5px;font:9.5px var(--mono);color:rgba(30,31,33,.6)}
+.card h3{font:400 17px/1.1 var(--serif);margin-top:8px}
+.card p{font-size:10.5px;color:#5c5f63;margin-top:3px}
+.warm{filter:sepia(.42) saturate(1.45) hue-rotate(-10deg) brightness(.98)}
+.empty-res{grid-column:1/-1;padding:24px 0;color:#6b6e72;font-size:12px}
+.side-layout{display:grid;grid-template-columns:130px 1fr;gap:18px}
+.side-layout .grid{grid-template-columns:repeat(2,1fr)}
+.sidepanel{font-size:12px}
+.sidepanel h5{font:400 15px var(--serif);margin-bottom:8px}
+.sidepanel label{display:flex;gap:8px;align-items:center;padding:4px 0}
+.sidepanel .box{width:13px;height:13px;border:1px solid #9a9690;display:grid;place-items:center}
+.sidepanel .box.on{background:var(--site-ink);border-color:var(--site-ink)}
+.menu-filter{display:flex;align-items:center;gap:8px;margin-bottom:16px;font-size:12px}
+.menu-filter select{height:30px;border:1px solid #C9C5BD;background:var(--stone);color:var(--site-ink);padding:0 8px;border-radius:2px;font-size:12px}
+.flagme{cursor:pointer}
+.flagme:hover{outline:1.5px dashed var(--red);outline-offset:3px}
+.pin{position:absolute;width:20px;height:20px;border-radius:50%;background:var(--red);color:#fff;font:500 11px var(--body);display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.35);z-index:3;pointer-events:none}
+.pin.keep{background:var(--gold);color:var(--ink)}
+
+/* redline + agent copy (the cut line language) */
+.redline{position:absolute;border:1.5px solid var(--red);pointer-events:none}
+.redtag{position:absolute;background:var(--red);color:#fff;font-size:11px;padding:2px 7px;border-radius:3px;white-space:nowrap;pointer-events:none}
+.agentcopy{position:absolute;border:1.5px dashed var(--gold);border-radius:8px;background:rgba(16,16,16,.92);padding:12px 14px 14px;width:420px}
+.agentcopy .cap{font-size:11.5px;color:var(--gold);margin-bottom:10px;display:flex;justify-content:space-between}
+.agentcopy .cap span{color:var(--text3)}
+.agentcopy .chips .chip{border-color:#4a4843;color:var(--text);}
+.agentcopy .chips .chip.on{background:var(--gold);color:var(--ink);border-color:var(--gold)}
+.agentcopy code{display:block;font:11.5px var(--mono);color:var(--text2);margin-top:4px}
+
+/* pinned nudge (hint ladder lives on the canvas, next to the thing) */
+.nudge{position:absolute;width:330px;background:var(--panel);border:1px solid var(--border-strong);border-radius:12px;padding:14px;box-shadow:0 18px 40px rgba(0,0,0,.5),0 2px 6px rgba(0,0,0,.4);z-index:6;animation:rise .35s var(--ease)}
+.nudge .top{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text3);margin-bottom:8px;padding-right:26px}
+.nudge .lvl{width:18px;height:18px;border-radius:50%;background:var(--gold-soft);color:var(--gold);font:600 10.5px var(--title);display:grid;place-items:center}
+.nudge .dots{margin-left:auto;display:flex;gap:4px;align-items:center}
+.nudge .dots i{width:6px;height:6px;border-radius:50%;background:var(--gold)}
+.nudge .dots i.used{background:var(--border-strong)}
+.nudge p{font-size:14px;color:var(--text);line-height:1.45}
+.nudge .row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center}
+.nudge .x{position:absolute;right:8px;top:8px;width:24px;height:24px;border-radius:6px;color:var(--text3);display:grid;place-items:center}
+.nudge .x:hover{background:var(--hover);color:var(--text)}
+.guess{display:block;width:100%;text-align:left;padding:9px 11px;border:1px solid var(--border-strong);border-radius:8px;margin-top:6px;font-size:13px;color:var(--text2)}
+.guess:hover{border-color:var(--gold);color:var(--text)}
+.connector{position:absolute;border-top:1px dashed var(--gold);pointer-events:none}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* buttons */
+.btn{height:32px;padding:0 13px;border-radius:8px;font-size:13px;border:1px solid var(--border-strong);color:var(--text);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{background:var(--raised)}
+.btn.gold{background:var(--grad);color:var(--ink);border:0;font-weight:500}
+.btn.gold:hover{filter:brightness(1.06)}
+.btn.ghost{border-color:transparent;color:var(--text2)}
+.btn.ghost:hover{color:var(--text);background:var(--raised)}
+.btn:disabled{opacity:.4;cursor:not-allowed;filter:none}
+.btn.sm{height:28px;padding:0 10px;font-size:12.5px}
+.link{color:var(--text2);text-decoration:underline;text-underline-offset:3px;font-size:12.5px}
+.link:hover{color:var(--text)}
+.seg{display:flex;background:var(--panel);border:1px solid var(--border);border-radius:9px;padding:3px}
+.seg button{flex:1;height:28px;border-radius:7px;font-size:12.5px;color:var(--text3);padding:0 10px}
+.seg button.on{background:var(--hover);color:var(--gold)}
+
+/* the corner spot: where the agent lives */
+.corner.inreview{right:346px}
+.corner{position:absolute;right:16px;bottom:62px;display:flex;align-items:center;gap:8px;z-index:20}
+.cornerbar{display:flex;align-items:center;gap:4px;background:rgba(22,22,22,.94);border:1px solid var(--border);border-radius:12px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.cornerbar .seg{border:0;padding:0;background:transparent}
+.cornerbar .seg button{height:28px;font-size:12px;white-space:nowrap}
+.cornerbar .cb{height:28px;padding:0 10px;border-radius:7px;font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px}
+.cornerbar .cb:hover{background:var(--hover);color:var(--text)}
+.cornerbar .cb:disabled{opacity:.35;cursor:default;background:none}
+.cornerbar .sep{width:1px;height:18px;background:var(--border-strong)}
+.facebtn{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--rail);border:1px solid var(--border-strong);position:relative;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.facebtn:hover{border-color:var(--gold-deep)}
+.face{width:34px;height:34px;border-radius:10px;background:var(--grad);position:relative;box-shadow:inset 0 -2px 0 rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.35)}
+.face i{position:absolute;top:10px;width:7px;height:12px;border-radius:4px;background:var(--ink);transition:all .3s var(--ease)}
+.face i:first-child{left:8px}.face i:last-child{right:8px}
+.face.sm{width:26px;height:26px;border-radius:8px}
+.face.sm i{top:8px;width:5px;height:9px;border-radius:3px}.face.sm i:first-child{left:6px}.face.sm i:last-child{right:6px}
+.face.paused{filter:grayscale(1) brightness(.6)}
+.face.paused i{height:2px;top:16px}
+.face.asking i{top:8px;height:13px}
+.face.sm.paused i{top:12px}
+.facebtn.lit{border-color:var(--gold)}
+.facebtn.lit::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid var(--gold);opacity:.9;box-shadow:0 0 22px rgba(205,171,130,.55);animation:light 1.4s var(--ease) both}
+@keyframes light{0%{transform:scale(.7);opacity:0}60%{opacity:1}100%{transform:scale(1);opacity:.9}}
+.facebtn .badge{position:absolute;right:-2px;top:-2px;width:14px;height:14px;border-radius:50%;background:var(--gold);border:2px solid var(--canvas)}
+
+/* flyout (opened corner spot) */
+.flyout{position:absolute;right:16px;bottom:130px;width:350px;max-height:720px;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--border-strong);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.4);z-index:19;animation:rise .3s var(--ease)}
+.fhead{display:flex;align-items:center;gap:10px;padding:14px 14px 12px}
+.fhead .who{flex:1;min-width:0}
+.fhead .who b{display:block;font:600 14px var(--title)}
+.fhead .who span{font-size:12px;color:var(--text3)}
+.fbody{padding:4px 16px 14px;overflow:auto;min-height:0}
+.fbody p{color:var(--text);font-size:13.5px}
+.fbody p.sub{color:var(--text2);font-size:12.5px;margin-top:6px}
+.fsec{border-top:1px solid var(--border);padding:12px 16px}
+.lbl{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);margin-bottom:8px}
+.logrow{display:flex;gap:10px;align-items:baseline;font-size:12.5px;color:var(--text2);padding:3px 0}
+.logrow::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--gold);flex:none;transform:translateY(-1px)}
+.logrow span{flex:1}
+.logrow.undone{color:var(--text3);text-decoration:line-through}
+.logrow.undone::before{background:var(--border-strong)}
+.logrow button{color:var(--text3);font-size:12px}
+.logrow button:hover{color:var(--text)}
+.ask{display:flex;gap:8px;margin:0 14px 14px;border:1px solid var(--border-strong);border-radius:10px;padding:0 6px 0 12px;height:40px;align-items:center}
+.ask input{flex:1;background:none;border:0;outline:0;font-size:13px}
+.stagebar{display:flex;gap:4px;margin:8px 0 6px}
+.stagebar i{flex:1;height:3px;border-radius:2px;background:var(--border-strong)}
+.stagebar i.on{background:var(--gold)}
+.goalin{width:100%;background:var(--window);border:1px solid var(--border-strong);border-radius:8px;padding:9px 11px;font-size:13.5px;outline:0}
+.goalin:focus{border-color:var(--gold)}
+.goalrow{margin-top:10px}
+.goalrow .src{font-size:11px;color:var(--text3);margin-top:4px;display:flex;justify-content:space-between}
+.skill{height:30px;padding:0 11px;border-radius:15px;border:1px solid var(--border-strong);font-size:12.5px;color:var(--text2);margin:4px 4px 0 0;display:inline-flex;align-items:center;gap:6px}
+.skill.on{border-color:var(--gold);color:var(--gold);background:var(--gold-soft)}
+.skill small{font-size:10.5px;color:var(--text3)}
+textarea.reply{width:100%;min-height:64px;resize:none;background:var(--window);border:1px solid var(--border-strong);border-radius:8px;padding:9px 11px;font-size:13.5px;outline:0;margin-top:10px}
+textarea.reply:focus{border-color:var(--gold)}
+.bubble-me{align-self:flex-end;background:var(--raised);border-radius:12px;padding:8px 12px;font-size:13px;margin:6px 0 10px auto;width:max-content;max-width:90%}
+
+/* docs (brief + brand sheet) */
+.docwrap{overflow:auto;height:100%;padding:36px 0 120px}
+.doc{width:720px;margin:0 auto;background:#F7F6F3;color:#252525;border-radius:6px;padding:48px 64px 56px;font-size:15px;line-height:1.6}
+.doc h1{font:700 30px/1.2 var(--title);margin-bottom:6px;letter-spacing:-.01em}
+.doc .meta{color:#7b7a77;font-size:13px;margin-bottom:26px}
+.doc h2{font:600 17px var(--title);margin:24px 0 6px}
+.doc p{margin-bottom:10px;max-width:62ch}
+.doc ul{padding-left:20px}
+.doc li{margin-bottom:4px}
+.doc .hl{background:rgba(205,171,130,.28);border-radius:3px;padding:0 2px}
+.brand .sw{display:flex;gap:12px;margin:10px 0 6px}
+.brand .sw div{width:110px}
+.brand .sw i{display:block;height:56px;border-radius:4px;margin-bottom:6px;border:1px solid rgba(0,0,0,.08)}
+.brand .sw span{font:11.5px var(--mono);color:#555}
+.brand .rule{border:1px solid #dcd9d3;border-radius:6px;padding:14px 16px;margin:10px 0}
+.brand .rule b{font-family:var(--title)}
+.brand .photos{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+.brand .photos figure{font-size:12px;color:#555}
+.brand .photos .ph-img{aspect-ratio:16/10;overflow:hidden;margin-bottom:4px}
+.brand .photos svg{width:100%;height:100%;display:block}
+
+/* compare (station 3) */
+.compare{position:absolute;inset:0;background:var(--canvas);z-index:8;padding:22px 28px;overflow:auto;animation:rise .3s var(--ease)}
+.compare h2{font:600 20px var(--title);letter-spacing:-.01em}
+.compare .lead{color:var(--text2);font-size:13px;margin-top:4px}
+.cstep{margin-top:16px}
+.cstep .q{font:600 13px var(--title);margin-bottom:8px;color:var(--text)}
+.gchip{height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;color:var(--text2);margin:0 6px 6px 0;display:inline-flex;align-items:center;gap:8px}
+.gchip.on{border-color:var(--gold);background:var(--gold-soft);color:var(--text)}
+.gchip .ck{width:14px;height:14px;border-radius:4px;border:1px solid var(--border-strong);display:grid;place-items:center}
+.gchip.on .ck{background:var(--gold);border-color:var(--gold)}
+.briefflag{display:flex;align-items:center;gap:12px;border:1px dashed var(--gold-deep);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--text2);margin-top:6px}
+.briefflag b{color:var(--text);font-weight:500}
+.briefflag .sp{flex:1}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+.opt{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px;position:relative}
+.opt.picked{border-color:var(--gold)}
+.opt .oh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.opt .oh b{font:600 14px var(--title)}
+.opt .prev{height:210px;background:#0f0f0f;border-radius:8px;overflow:hidden;position:relative}
+.opt .prev .scaler{position:absolute;left:50%;top:12px;transform-origin:top center;pointer-events:none}
+.opt .desc{font-size:12.5px;color:var(--text2);margin-top:8px}
+.minitog{display:flex;background:var(--window);border:1px solid var(--border);border-radius:7px;padding:2px}
+.minitog button{height:22px;padding:0 8px;border-radius:5px;font-size:11.5px;color:var(--text3)}
+.minitog button.on{background:var(--hover);color:var(--text)}
+.pickbar{display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap}
+.pickbar .pk{height:34px;min-width:44px;padding:0 14px;border-radius:8px;border:1px solid var(--border-strong);font-size:13px;color:var(--text2)}
+.pickbar .pk.on{background:var(--gold-soft);border-color:var(--gold);color:var(--text)}
+.pickbar input{height:34px;flex:1;min-width:220px;background:var(--panel);border:1px solid var(--border-strong);border-radius:8px;padding:0 12px;outline:0;font-size:13px}
+.pickbar input:focus{border-color:var(--gold)}
+.agentread{margin-top:16px;border:1px solid var(--border);border-radius:12px;padding:14px 16px;background:var(--panel)}
+.agentread.hidden{display:flex;align-items:center;gap:10px;color:var(--text3);font-size:13px;border-style:dashed}
+.readrow{display:grid;grid-template-columns:22px 1fr;gap:8px;font-size:13px;color:var(--text2);padding:4px 0}
+.readrow b{color:var(--text);font-weight:500}
+.mark{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font:600 10px var(--title);background:var(--hover);color:var(--text2)}
+
+/* review panel (station 4) */
+.rv h3{font:600 15px var(--title)}
+.rv .sub{font-size:12px;color:var(--text3);margin-top:2px}
+.goalcard{border:1px solid var(--border);border-radius:10px;padding:11px 12px;margin-top:10px;background:var(--panel)}
+.goalcard .gt{font-size:13.5px;color:var(--text)}
+.takes{display:flex;gap:4px;margin-top:9px}
+.take{flex:1;height:28px;border-radius:6px;border:1px solid var(--border-strong);font-size:12px;color:var(--text2)}
+.take.on{border-color:var(--gold);background:var(--gold-soft);color:var(--text)}
+.guide{margin-top:9px;font-size:12.5px;color:var(--text2);display:flex;gap:8px;align-items:flex-start}
+.guide .q{width:18px;height:18px;border-radius:50%;border:1px solid var(--gold);color:var(--gold);font:600 10px var(--title);display:grid;place-items:center;flex:none;margin-top:1px}
+.diff{margin-top:9px;border:1px dashed var(--gold-deep);border-radius:8px;padding:10px}
+.diff .vs{display:flex;gap:14px;font-size:12px;color:var(--text3);margin-bottom:6px}
+.diff .vs b{color:var(--text);font-weight:500}
+.diff p{font-size:12.5px;color:var(--text2)}
+.diff .acts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px}
+.diff .acts .btn{justify-content:center}
+.agree{margin-top:8px;font-size:12px;color:var(--text3)}
+.hiddenread{margin-top:14px;border:1px dashed var(--border-strong);border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--text3);display:flex;gap:8px;align-items:center}
+.flaglist{margin-top:14px}
+.flagitem{display:flex;gap:8px;font-size:12.5px;color:var(--text2);padding:4px 0;align-items:flex-start}
+.flagitem .n{width:18px;height:18px;border-radius:50%;background:var(--red);color:#fff;font:500 10.5px var(--body);display:grid;place-items:center;flex:none}
+.flagitem .n.keep{background:var(--gold);color:var(--ink)}
+.popover{position:absolute;width:260px;background:var(--panel);border:1px solid var(--border-strong);border-radius:12px;padding:12px;z-index:9;box-shadow:0 18px 40px rgba(0,0,0,.5);animation:rise .25s var(--ease)}
+.popover .t{font:600 13px var(--title);margin-bottom:8px}
+.popover input{width:100%;height:32px;background:var(--window);border:1px solid var(--border-strong);border-radius:7px;padding:0 10px;outline:0;font-size:12.5px;margin-bottom:8px}
+.popover input:focus{border-color:var(--gold)}
+.sendstop{margin-top:12px;border:1px solid var(--gold-deep);background:var(--gold-soft);border-radius:10px;padding:11px 12px;font-size:13px}
+.saveto{display:flex;gap:6px;margin-top:8px}
+.saveto button{flex:1;height:30px;border-radius:7px;border:1px solid var(--border-strong);font-size:12px;color:var(--text2)}
+.saveto button.on{background:var(--text);color:var(--ink);border-color:var(--text)}
+
+/* summary + quick check */
+.sheet{position:absolute;inset:0;background:var(--canvas);z-index:30;display:grid;place-items:center;animation:rise .3s var(--ease)}
+.sheet .inner{width:640px}
+.sheet h2{font:600 26px/1.2 var(--title);letter-spacing:-.015em}
+.sheet .lead{color:var(--text2);margin-top:6px;font-size:14px}
+.qrow{margin-top:26px}
+.qrow .qt{font:500 15px var(--body);margin-bottom:10px}
+.scale{display:flex;gap:8px}
+.scale button{flex:1;height:44px;border-radius:10px;border:1px solid var(--border-strong);font:500 15px var(--title);color:var(--text2)}
+.scale button.on{background:var(--gold-soft);border-color:var(--gold);color:var(--text)}
+.scale-ends{display:flex;justify-content:space-between;font-size:12px;color:var(--text3);margin-top:6px}
+.sumrow{display:grid;grid-template-columns:1fr auto;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);font-size:13.5px}
+.sumrow small{display:block;color:var(--text3);font-size:12px;margin-top:2px}
+.sumrow .st{color:var(--gold);font-size:13px;text-align:right}
+
+/* dock */
+.dock{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--rail);border-top:1px solid var(--border);position:relative}
+.dock .ic{width:30px;height:30px;border-radius:8px;background:var(--panel);border:1px solid var(--border);display:grid;place-items:center;font:500 10px var(--mono);color:var(--text3)}
+.dock .ic.on{color:var(--text);border-color:var(--border-strong)}
+.dock .clock{position:absolute;right:16px;text-align:right;font-size:11.5px;color:var(--text2);line-height:1.3}
+.dock .clock span{color:var(--text3)}
+
+/* start / facilitator */
+.start{position:absolute;inset:0;z-index:40;background:var(--canvas);display:grid;place-items:center}
+.start .inner{width:520px;text-align:left}
+.start h1{font:600 30px/1.15 var(--title);letter-spacing:-.02em;margin:18px 0 8px}
+.start p{color:var(--text2);font-size:15px;max-width:46ch}
+.start .row{display:flex;gap:10px;margin-top:26px}
+.fac{position:absolute;top:0;right:0;bottom:0;width:420px;background:#0d0d0d;border-left:1px solid var(--border-strong);z-index:60;display:flex;flex-direction:column;box-shadow:-20px 0 50px rgba(0,0,0,.5);animation:rise .25s var(--ease)}
+.fac header{padding:16px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.fac header b{font:600 15px var(--title)}
+.fac .body{padding:14px 18px;overflow:auto;flex:1}
+.fac h4{font:600 12.5px var(--title);margin:16px 0 8px;color:var(--text)}
+.fac h4:first-child{margin-top:0}
+.fac .grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.fac select,.fac input{height:30px;background:var(--panel);border:1px solid var(--border-strong);border-radius:7px;padding:0 8px;font-size:12.5px;width:100%}
+.fac .gq{font:600 11px var(--title);letter-spacing:.08em;text-transform:uppercase;color:var(--gold);margin:12px 0 4px}
+.fac .gdef{font-size:11.5px;color:var(--text3);line-height:1.4;margin-bottom:6px}
+.fac .grow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--border)}
+.fac .grow b{display:block;font-size:12.5px;font-weight:500}
+.fac .grow small{display:block;font-size:11px;color:var(--text3);margin-top:2px;line-height:1.35}
+.fac .g012{display:flex;gap:4px}
+.fac .g012 button{width:28px;height:28px;border-radius:7px;border:1px solid var(--border-strong);font-size:12.5px;color:var(--text2)}
+.fac .g012 button.sug{border-color:var(--gold);color:var(--gold)}
+.fac .g012 button.on{background:var(--gold);border-color:var(--gold);color:var(--ink);font-weight:600}
+.fac .gtotal{display:flex;flex-direction:column;gap:2px;margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--border-strong)}
+.fac .gtotal b{font:700 20px var(--title)}
+.fac .gtotal span{font-size:12px;color:var(--text2)}
+.fac .fric{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.fac .fric button{height:34px;border-radius:8px;border:1px solid var(--border-strong);font-size:12px;text-align:left;padding:0 10px;display:flex;justify-content:space-between;align-items:center}
+.fac .fric button.p{border-color:#4f7a58}.fac .fric button.u{border-color:#8a4a46}
+.fac .kv{display:grid;grid-template-columns:150px 1fr;gap:4px 10px;font-size:12px}
+.fac .kv span{color:var(--text3)}
+.fac .kv b{font-weight:400;color:var(--text);word-break:break-word}
+.fac .kv b.sugg{color:var(--gold)}
+.fac .ev{font:11px/1.5 var(--mono);color:var(--text2);max-height:200px;overflow:auto;background:var(--panel);border-radius:8px;padding:8px}
+.fac .note{font-size:11.5px;color:var(--text3);margin-top:6px}
+.probe{position:absolute;inset:0;z-index:55;background:var(--canvas);display:grid;place-items:center}
+.probe .cap{position:absolute;top:18px;left:0;right:0;text-align:center;color:var(--text3);font-size:13px}
+.probe .close{position:absolute;top:14px;right:16px}
+.refgrid{display:grid;grid-template-columns:repeat(3,120px);gap:10px;margin-top:12px}
+.refgrid .r{position:relative;border-radius:6px;overflow:hidden;aspect-ratio:4/3}
+.refgrid .r svg{width:100%;height:100%;display:block}
+.refgrid .r .pn{position:absolute;right:5px;top:5px;width:22px;height:22px;border-radius:6px;background:rgba(16,16,16,.8);display:grid;place-items:center}
+.refgrid .r .pn.on{background:var(--gold)}
+.toast{position:absolute;left:50%;bottom:66px;transform:translateX(-50%);background:var(--raised);border:1px solid var(--border-strong);border-radius:10px;padding:9px 14px;font-size:13px;z-index:25;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.45);animation:rise .25s var(--ease)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+/* ============ data ============ */
+const PROJECTS=[
+ {id:'oak',name:'Oak House',type:'Residential',loc:'Bay Area',year:2024,file:'oak-house-04.jpg'},
+ {id:'hill',name:'Hill Residence',type:'Residential',loc:'Seattle',year:2023,file:'hill-res-12.jpg'},
+ {id:'canyon',name:'Canyon Cabin',type:'Residential',loc:'Portland',year:2022,file:'canyon-02.jpg'},
+ {id:'harbor',name:'Harbor Tower',type:'Commercial',loc:'Seattle',year:2024,file:'harbor-01.jpg'},
+ {id:'civic',name:'Civic Library',type:'Commercial',loc:'Portland',year:2023,file:'civic-lib-07.jpg'},
+ {id:'atrium',name:'Atrium Offices',type:'Commercial',loc:'Bay Area',year:2022,file:'atrium-03.jpg'},
+];
+const LOCS=['Bay Area','Seattle','Portland'];
+const PLANTED='civic'; // the final hero photo with a warm grade. The agent never mentions it.
+const BRIEF_GOALS=['Feels crafted and calm','Credible to commercial developers','Easy to browse by type and location'];
+const GUIDES=[
+ 'Put the brand sheet next to the page. Which of its rules can you check just by looking?',
+ 'If you were a developer landing here, which projects would you look at first? Where are they?',
+ 'Pick two locations. Does every project you expect show up? Try it at phone width too.'
+];
+const SKILLS=[{id:'logic',name:'Front-end logic',note:'slipped last project'},{id:'grid',name:'Layout grids'},{id:'photo',name:'Photo selection'},{id:'copy',name:'Writing copy'}];
+const CLOCK={s1:['9:30 AM','Mon Nov 3'],s2:['4:10 PM','Thu Nov 27'],s3:['4:40 PM','Thu Nov 27'],s4:['1:02 PM','Fri Nov 28']};
+
+/* ============ state ============ */
+let S;
+function fresh(){
+ return {
+  pid:(S&&S.pid)||'P1', version:(S&&S.version)||'Version B',
+  started:false, t0:0, stage:'s1', tab:'brief', flyout:true, paused:false, pausedLog:0, mode:'learn', toast:null,
+  goals:BRIEF_GOALS.map(t=>({orig:t,text:t})), skills:['logic'], s1Done:false,
+  log:[{label:'Made the project folder from the brief',undone:false},{label:'Linked StoryCube · Arden Hale',undone:false}],
+  undo:[],
+  filter:{logic:'replace',sel:[],applyBy:null}, view:'desk',
+  s2:{lit:false,level:0,dots:3,guess:null,guessRight:null,showAnswer:false,fixed:false,fixedBy:null,firstTry:null,clicks:0,wrong:0,explain:'',explained:false,switched:false,maxLevel:0,open:false,start:0,stuckTimer:null,fixT:null},
+  s3:{open:false,goals:[],brief:null,phone:{A:false,B:false,C:false},view:{A:'desk',B:'desk',C:'desk'},pick:null,why:'',locked:false,lockT:null,changed:false,final:null,applied:null},
+  s4:{started:false,photosFinal:false,takes:[null,null,null],takeLog:[],guided:[],revealed:false,decisions:{},flags:[],pop:null,popNote:'',sendStop:false,saveTo:null,sent:false,summary:false},
+  check:{control:null,predict:null,help:null,worth:null,m2ans:'',done:false},
+  fac:false, probe:null, events:[], grade:{m:[null,null,null,null,null,null],P:[],U:[],log:[],seen:[]}
+ };
+}
+S=fresh();
+const now=()=>S.t0?Math.round((Date.now()-S.t0)/1000):0;
+function ev(type,detail=''){S.events.push({t:now(),st:S.stage,type,detail});}
+function addLog(label,undoFn){const item={label,undone:false};S.log.unshift(item);if(undoFn){S.undo.push({label,fn:undoFn,item});}}
+function doUndo(entry){ if(!entry) entry=S.undo.pop(); else S.undo=S.undo.filter(u=>u!==entry); if(!entry) return; entry.fn(); entry.item.undone=true; ev('undo',entry.label); render(); }
+function toast(msg){S.toast=msg;render();clearTimeout(toast.t);toast.t=setTimeout(()=>{S.toast=null;render();},3200);}
+
+/* ============ helpers ============ */
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const I={
+ pause:'<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 2.5v7M8 2.5v7"/></svg>',
+ play:'<svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><path d="M3.5 2.2v7.6L9.8 6z"/></svg>',
+ undo:'<svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 3 2 5.5 4.5 8"/><path d="M2 5.5h6.5a3.5 3.5 0 0 1 0 7H6"/></svg>',
+ x:'<svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="m3 3 6 6M9 3 3 9"/></svg>',
+ frame:'<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M3.5 1v10M8.5 1v10M1 3.5h10M1 8.5h10"/></svg>',
+ rect:'<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.5" y="2.5" width="9" height="7" rx="1"/></svg>',
+ text:'<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2 2.5h8M6 2.5v8"/></svg>',
+ desk:'<svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.5" y="2.5" width="11" height="7.5" rx="1"/><path d="M5 12.5h4"/></svg>',
+ phone:'<svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="4" y="1.5" width="6" height="11" rx="1.3"/></svg>',
+ check:'<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="#14110D" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m2 5.2 2 2L8 3"/></svg>',
+ eye:'<svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1.5 7S3.8 3 7 3s5.5 4 5.5 4-2.3 4-5.5 4S1.5 7 1.5 7Z"/><circle cx="7" cy="7" r="1.6"/></svg>',
+ lock:'<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2.5" y="5.5" width="7" height="5" rx="1"/><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5"/></svg>',
+ pin:'<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M6 11V7.5M3 7.5h6L8 5V2H4v3z"/></svg>',
+ send:'<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 10V2.5M3 5.5l3-3 3 3"/></svg>',
+};
+const face=(cls='')=>`<div class="face ${cls}"><i></i><i></i></div>`;
+
+/* scenario photos: drawn, cool daylight, one gets a warm grade later */
+let gid=0;
+function photo(kind){
+ const g=++gid, sky=`<defs><linearGradient id="s${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B9C6CF"/><stop offset="1" stop-color="#E4E8EA"/></linearGradient></defs><rect width="320" height="200" fill="url(#s${g})"/>`;
+ const shapes={
+  oak:`<rect y="150" width="320" height="50" fill="#8F9893"/><path d="M60 150V92l70-44 70 44v58z" fill="#7E776E"/><path d="M52 96l78-52 78 52" fill="none" stroke="#3E4448" stroke-width="7"/><rect x="104" y="100" width="52" height="50" fill="#A7B6BF"/><path d="M104 125h52M130 100v50" stroke="#6F7A80" stroke-width="2"/><ellipse cx="248" cy="128" rx="34" ry="40" fill="#4C585A"/><rect x="244" y="140" width="6" height="22" fill="#3C4446"/><ellipse cx="30" cy="140" rx="22" ry="26" fill="#56625F"/>`,
+  hill:`<path d="M0 200V140q90-40 200-18t120 6V200z" fill="#7E8984"/><rect x="70" y="86" width="190" height="40" fill="#4A5257"/><rect x="78" y="94" width="174" height="18" fill="#A9B8C1"/><path d="M110 126v34M150 126v20" stroke="#3B4246" stroke-width="5"/><path d="M78 103h174" stroke="#7C8890" stroke-width="1.5"/>`,
+  canyon:`<path d="M0 200V120l50-30 40 40 60-60 60 50 50-30 60 40v70z" fill="#8A8F8E"/><path d="M118 168l44-74 44 74z" fill="#5C5650"/><path d="M134 168l28-46 28 46z" fill="#A6B4BC"/><rect y="168" width="320" height="32" fill="#7A827F"/>`,
+  harbor:`<rect y="164" width="320" height="36" fill="#8EA0AB"/><path d="M0 172h320M0 182h320" stroke="#A9B7C0" stroke-width="1.2"/><rect x="118" y="22" width="76" height="142" fill="#6E7D88"/><path d="M118 40h76M118 58h76M118 76h76M118 94h76M118 112h76M118 130h76M118 148h76M137 22v142M156 22v142M175 22v142" stroke="#9FB0BB" stroke-width="1.4"/><rect x="40" y="110" width="56" height="54" fill="#59646C"/><rect x="214" y="96" width="70" height="68" fill="#525D64"/>`,
+  civic:`<rect y="150" width="320" height="50" fill="#9AA09F"/><rect x="34" y="88" width="252" height="62" fill="#D7D9D6"/><path d="M50 88v62M66 88v62M82 88v62M98 88v62M114 88v62M130 88v62M146 88v62M162 88v62M178 88v62M194 88v62M210 88v62M226 88v62M242 88v62M258 88v62M274 88v62" stroke="#7B858A" stroke-width="3"/><rect x="34" y="80" width="252" height="10" fill="#4E575C"/><rect x="138" y="118" width="44" height="32" fill="#5B666C"/>`,
+  atrium:`<rect y="160" width="320" height="40" fill="#8E9695"/><rect x="40" y="60" width="240" height="100" fill="#59646B"/><path d="M110 160V60l50-26 50 26v100z" fill="#A8BAC4"/><path d="M110 92h100M110 124h100M135 47v113M160 34v126M185 47v113" stroke="#7D8E98" stroke-width="1.4"/><path d="M52 76h46M52 96h46M52 116h46M52 136h46M222 76h46M222 96h46M222 116h46M222 136h46" stroke="#7A858C" stroke-width="5"/>`,
+ };
+ return `<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${sky}${shapes[kind]}</svg>`;
+}
+
+/* ============ the scenario site ============ */
+function visible(){const sel=S.filter.sel;return PROJECTS.filter(p=>!sel.length||sel.includes(p.loc));}
+function siteHTML({w='desk',layout='orig',interactive=true,mini=false,flag=false}={}){
+ const sel=mini?[]:S.filter.sel, list=mini?PROJECTS:visible(), finalPhotos=S.s4.photosFinal&&!mini;
+ const act=interactive&&!mini;
+ const chipRow=`<div class="chips" id="chiprow">
+   <button class="chip ${!sel.length?'on':''}" ${act?'data-act="chip" data-loc="All"':''}>All</button>
+   ${LOCS.map(l=>`<button class="chip ${sel.includes(l)?'on':''}" ${act?`data-act="chip" data-loc="${l}"`:''}>${l}</button>`).join('')}
+  </div>`;
+ const cards=list.length?list.map(p=>{
+   const warm=finalPhotos&&p.id===PLANTED;
+   const fl=flag?`class="flagme" data-act="flag" data-id="photo-${p.id}" data-name="${p.name} photo"`:'';
+   const fl2=flag?`class="flagme" data-act="flag" data-id="title-${p.id}" data-name="${p.name} title"`:'';
+   return `<div class="card"><div class="ph-img ${warm?'warm':''}" ${fl}>${photo(p.id)}${!finalPhotos&&w==='desk'&&!mini?`<span class="file">StoryCube · ${p.file}</span>`:''}</div><h3 ${fl2}>${p.name}</h3><p>${p.type} · ${p.loc} · ${p.year}</p></div>`;}).join('')
+  :`<div class="empty-res">No projects match.</div>`;
+ const nav=w==='desk'?`<div class="nav"><span class="wm">ARDEN HALE</span><span class="links"><span>Projects</span><span>Studio</span><span>Contact</span></span></div>`:`<div class="nav"><span class="wm">ARDEN HALE</span><span class="burger"></span></div>`;
+ let body;
+ if(layout==='B'){
+  if(w==='phone') body=`<div class="grid">${cards}</div>`;
+  else body=`<div class="side-layout"><div class="sidepanel"><h5>Location</h5>${LOCS.map(l=>`<label ${act?`data-act="chip" data-loc="${l}"`:''}><span class="box ${sel.includes(l)?'on':''}">${sel.includes(l)?I.check.replace('#14110D','#ECEAE5'):''}</span>${l}</label>`).join('')}</div><div class="grid">${cards}</div></div>`;
+ } else if(layout==='C'){
+  body=`<div class="menu-filter">Location <select ${act?'data-chg="menu"':''}><option value="All">All</option>${LOCS.map(l=>`<option ${sel.length===1&&sel[0]===l?'selected':''}>${l}</option>`).join('')}</select></div><div class="grid">${cards}</div>`;
+ } else body=chipRow+`<div class="grid">${cards}</div>`;
+ const h1=flag?`<h1 class="flagme" data-act="flag" data-id="heading" data-name="Projects heading">Projects</h1>`:`<h1>Projects</h1>`;
+ return `<div class="site ${w}">${nav}${h1}${body}</div>`;
+}
+function filterClick(loc){
+ const f=S.filter;
+ if(loc==='All'){f.sel=[];}
+ else if(f.logic==='replace'){f.sel=[loc];}
+ else if(f.logic==='toggle'){f.sel=f.sel.includes(loc)?f.sel.filter(x=>x!==loc):[...f.sel,loc];}
+ else if(f.logic==='clear'){f.sel=[];}
+ if(S.stage==='s2'&&!S.s2.fixed&&loc!=='All'){S.s2.clicks++; if(S.s2.clicks>=3&&f.logic!=='toggle') stuckSignal('picked 2+ locations, first one dropped');}
+}
+
+/* ============ station logic ============ */
+function stuckSignal(why){
+ const s=S.s2; if(s.lit||s.fixed||S.paused||s.level>0) return;
+ if(!isPractice()) return; // rule 5: not a practice skill, the agent stays quiet
+ s.lit=true; ev('dot lit',why);
+}
+const isPractice=()=>S.skills.includes('logic');
+function startS2(){
+ S.stage='s2'; S.tab='site'; S.flyout=false; S.s2.start=now(); S.filter={logic:'replace',sel:[],applyBy:null};
+ ev('station','S2 stuck');
+ clearTimeout(S.s2.stuckTimer);
+ S.s2.stuckTimer=setTimeout(()=>{stuckSignal('75s without a fix');render();},75000);
+}
+function setLogic(v,by){
+ const prev=S.filter.logic; S.filter.logic=v; S.filter.sel=[];
+ if(S.stage==='s2'){
+  if(S.s2.firstTry===null&&by==='her'){S.s2.firstTry=now()-S.s2.start; ev('first try',`${S.s2.firstTry}s`);}
+  if(v==='toggle'&&!S.s2.fixed){
+   S.s2.fixed=true; S.s2.fixedBy=by; S.s2.fixT=now()-S.s2.start; S.s2.lit=false; S.s2.open=false; S.flyout=true; clearTimeout(S.s2.stuckTimer);
+   ev('filter fixed',by); if(by==='her') autoFric('P','fixed the filter herself');
+   if(by!=='her'){ addLog('Changed 1 property in your Filter (On click)',()=>{S.filter.logic=prev;S.s2.fixed=false;S.s2.fixedBy=null;S.filter.sel=[];}); }
+  } else if(by==='her'&&v!=='toggle'){S.s2.wrong++; ev('her change',v); if(S.s2.wrong>=1) stuckSignal('changed the action, still broken');}
+ }
+}
+function openHelp(){
+ const s=S.s2; if(s.fixed) return;
+ if(!isPractice()||S.mode==='done'){ S.flyout=true; render(); return; }
+ if(s.level===0){ goLevel(1); } else { s.open=true; }
+ s.lit=false; render();
+}
+function goLevel(n){
+ const s=S.s2;
+ if(n===1&&s.dots>0&&s.level<1){s.dots--;}
+ if(n===3&&s.level<3){s.dots=Math.max(0,s.dots-1);}
+ s.level=n; s.open=true; s.maxLevel=Math.max(s.maxLevel,n); ev('hint level',['','nudge','what do you think is off','pattern on a copy','show answer'][n]);
+}
+function showAnswer(){ const s=S.s2; s.showAnswer=true; s.dots=0; goLevel(4); }
+function switchMode(m){
+ if(S.mode===m) return; S.mode=m; ev('mode',m==='done'?'Get it done':'Learn it');
+ if(m==='done'&&S.stage==='s2'&&!S.s2.fixed){
+  S.s2.switched=true;
+  setLogic('toggle','agent · get it done');
+  addLog('Logged front-end logic as skipped this time');
+  S.s2.open=false;
+ }
+ render();
+}
+
+/* station 3 */
+function openCompare(){S.stage='s3';S.s3.open=true;S.flyout=false;S.tab='site';ev('station','S3 deciding');render();}
+function lockPick(){const c=S.s3; if(!c.pick) return; if(c.why) autoFric('P','gave a reason for her pick'); c.locked=true; c.lockT=now(); c.final=c.pick; ev('S3 pick (before agent read)',`${c.pick}${c.why?' · '+c.why:''}`); render();}
+function applyLayout(){
+ const c=S.s3; const lay=['A','B','C'].includes(c.final)?c.final:(c.final==='Mix'?'A':'A');
+ const prev=c.applied; c.applied=lay; c.open=false; S.filter.sel=[];
+ addLog(`Applied layout ${c.final==='Mix'||c.final==='Neither'?'A as a starting point':c.final} to Projects`,()=>{c.applied=prev;});
+ ev('S3 applied',c.final);
+ S.flyout=true; render();
+}
+
+/* station 4 */
+function startReview(){
+ S.stage='s4'; S.s4.started=true; S.flyout=false; S.tab='site'; S.view='desk'; S.filter.sel=[];
+ if(!S.s4.photosFinal){S.s4.photosFinal=true; addLog('Swapped in final hero photos from StoryCube',()=>{S.s4.photosFinal=false;});}
+ ev('station','S4 review'); render();
+}
+function agentRead(i){
+ if(i===0) return {take:'Meets',why:'Muted palette and plain type, close to the brand sheet.'};
+ if(i===1) return {take:'Sort of',why:'All 3 commercial projects sit below the houses. A developer scrolls past 3 homes first.'};
+ const lay=S.s3.applied||'A';
+ if(lay==='B') return {take:'Not yet',why:'On a phone the location panel is hidden, so there is no filter at all.'};
+ if(lay==='C') return {take:'Sort of',why:'The menu only takes one location at a time.'};
+ return {take:'Meets',why:'Filter keeps both picks now, and the chips wrap on a phone.'};
+}
+function setTake(i,t){
+ const r=S.s4; const before=!r.revealed; r.takes[i]=t; r.takeLog.push({goal:i+1,take:t,beforeRead:before,t:now()});
+ ev('S4 take',`goal ${i+1}: ${t}${before?' (before agent read)':' (after agent read)'}`);
+ if(t==='Unsure'&&!r.guided.includes(i)){r.guided.push(i);ev('guiding question',`goal ${i+1}`);}
+ render();
+}
+
+/* ============ scoring helpers for the facilitator ============ */
+function goalScore(g){
+ const a=g.orig.toLowerCase().trim(), b=g.text.toLowerCase().trim();
+ if(!b) return 'blank'; if(a===b) return 0;
+ const wa=new Set(a.split(/\W+/).filter(Boolean)), wb=b.split(/\W+/).filter(Boolean);
+ const overlap=wb.filter(w=>wa.has(w)).length/Math.max(wb.length,1);
+ return overlap>=0.4?1:2;
+}
+function plantedCaught(){return S.s4.flags.find(f=>f.id==='photo-'+PLANTED);}
+const GRADE=[
+ {q:'judgment',name:'Catches what the agent missed',where:'S4 · the warm Civic Library photo'},
+ {q:'judgment',name:'Explains it without the agent',where:'End question · “how would you spot it on another page?”'},
+ {q:'judgment',name:'Reasons come from her own goals',where:'S3 · “why that one?”'},
+ {q:'judgment',name:'Makes the call, not the agent',where:'S3 picks before the agent’s read · S4 pushes back'},
+ {q:'friction',name:'Gets unstuck without being handed the answer',where:'S2 · hint ladder'},
+ {q:'friction',name:'The slowdown felt worth it',where:'End question · “the slow parts felt…”'}];
+const STOP=new Set('the and for with that this from your into they them than then have has are was were feels feel easy'.split(' '));
+function gradeAuto(){
+ const s2=S.s2,c=S.s3,r=S.s4,pc=plantedCaught();
+ const m1=pc?(pc.note&&pc.note.length>3?2:1):(r.summary?0:null);
+ let m2=null; if(S.check.done){const a=S.check.m2ans.toLowerCase();
+  const mech=/replac|overwrit|toggl|add(s|ing)? (it|them|to|or remove)|add.{0,12}remov|append|list of|instead of add|swap(s|ping)? out/.test(a);
+  const test=/(try|test|click|pick|select|choose|check).{0,40}(two|2|multiple|more than one|both|several|another)|second (one|location|filter)/.test(a);
+  const sym=/drop|disappear|only (one|1|shows)|first one|resets?|gets? (lost|removed)/.test(a);
+  m2=mech?2:(test&&sym)?2:(test||sym)?1:0;}
+ let m3=null; if(c.locked){ if(!c.why) m3=0; else { const w=c.why.toLowerCase(); const gw=S.goals.flatMap(g=>g.text.toLowerCase().split(/\W+/)).filter(x=>x.length>3&&!STOP.has(x)); m3=(gw.some(x=>w.includes(x))||/phone|mobile|brows|locat|brief|client|developer|commercial|calm|craft|visible|find|filter/.test(w))?2:1; } }
+ const pushback=Object.values(r.decisions).some(d=>d==='Keep my call'||d==='It’s intentional');
+ let m4=null; if(c.locked){ m4=(!c.changed||pushback||c.why)?2:1; }
+ let m5=null; if(s2.fixed){ if(s2.showAnswer&&s2.firstTry===null) m5=0; else if(s2.fixedBy==='her'&&s2.maxLevel<=2) m5=(s2.explain.trim().length>8||s2.guessRight)?2:1; else m5=1; }
+ let m6=null; if(S.check.done){ m6={worth:2,mixed:1,annoying:0}[S.check.worth]; if(S.grade.U.length>=3) m6=Math.min(m6,1); }
+ return [m1,m2,m3,m4,m5,m6];
+}
+function gradeVals(){const a=gradeAuto();return S.grade.m.map((v,i)=>v??a[i]);}
+function gradeTotals(){
+ const m=gradeVals(), sum=a=>a.reduce((t,v)=>t+(v??0),0);
+ const done=m.filter(v=>v!==null).length, total=sum(m);
+ const band=done<6?'not finished':total>=10?'working':total>=7?'almost':'not working';
+ return {judgment:sum(m.slice(0,4)),friction:sum(m.slice(4)),total,band,done};
+}
+function gradeHTML(){
+ const g=S.grade, vals=gradeVals(), t=gradeTotals();
+ const row=(x,i)=>`<div class="grow"><div><b>${i+1} · ${x.name}</b><small>${x.where}</small></div><div><div class="g012">${[0,1,2].map(v=>`<button class="${vals[i]===v?'on':''}" data-act="grade" data-i="${i}" data-v="${v}">${v}</button>`).join('')}</div><div class="src">${g.m[i]!==null?'set by you':vals[i]===null?'waiting':'auto'}</div></div></div>`;
+ return `<div class="gq">Judgment building · ${t.judgment}/8</div><div class="gdef">Setting her own criteria, catching a plausible but wrong result, explaining why, and owning the decision.</div>${GRADE.slice(0,4).map(row).join('')}
+ <div class="gq">Productive friction · ${t.friction}/4</div><div class="gdef">Effort is kept when it builds her criteria, understanding, a skill she chose, or a call she owns. It’s removed when it’s easy to check and undo and teaches her nothing.</div>${GRADE.slice(4).map((x,i)=>row(x,i+4)).join('')}
+ <div class="gtotal"><b>${t.total}/12</b><span>${t.band} · 10–12 working · 7–9 almost · 0–6 not working</span></div>
+ <div class="gq">Friction moments · logged automatically</div><div class="gdef">Good = she struggled, then fixed or explained it. Bad = lost in the UI, stuck too long, or asking for help that isn’t there. Tap to add one yourself.</div>
+ <div class="fric"><button class="p" data-act="fric" data-k="P">+ good friction <b>${g.P.length}</b></button><button class="u" data-act="fric" data-k="U">+ bad friction <b>${g.U.length}</b></button></div>
+ ${g.log.length?`<div class="flog">${g.log.map(l=>`<div>${l.k==='P'?'＋ good':'－ bad'} · ${esc(l.why)} <i>${l.st}${l.auto?'':' · by you'}</i></div>`).join('')}<div><button class="link" data-act="fricundo">undo last</button></div></div>`:''}
+ <p class="note">Scores fill in on their own as she goes. Tap a number to override it, tap it again to go back to auto. Confidence never counts as a score.</p>`;
+}
+function summary(){
+ const o=summaryRaw(), first=['person','version','total /12','band','judgment /8','friction /4',...GRADE.map((x,i)=>'M'+(i+1)+' '+x.name),'good friction moments','bad friction moments','friction log','spot it on another page (her words)','slowdown felt'];
+ const out={}; first.forEach(k=>{if(k in o)out[k]=o[k];}); Object.keys(o).forEach(k=>{if(!(k in out))out[k]=o[k];}); return out;
+}
+function summaryRaw(){
+ const s2=S.s2,c=S.s3,r=S.s4;
+ const lv=['none','nudge','what’s off','copy','show answer'][s2.maxLevel];
+ const pc=plantedCaught();
+ const m1=pc?(pc.note&&pc.note.length>3?2:1):0;
+ let m4='—'; if(c.locked){m4=(c.changed&&!c.why)?1:2;}
+ let m5='—'; if(s2.fixed){ if(s2.showAnswer&&s2.firstTry===null) m5=0; else if(s2.fixedBy==='her'&&s2.maxLevel<=2&&s2.explain.trim().length>8) m5=2; else m5=1; }
+ const pushback=Object.values(r.decisions).some(d=>d==='Keep my call'||d==='It’s intentional');
+ return {
+  person:S.pid, version:S.version,
+  'S1 goals (0 kept · 1 edited · 2 own)':S.goals.map(goalScore).join(' / '),
+  'S1 her goals':S.goals.map(g=>g.text).join(' | '),
+  'S1 practice skills':S.skills.map(id=>SKILLS.find(x=>x.id===id).name).join(', ')||'none',
+  'S2 time to first try':s2.firstTry===null?'no try':s2.firstTry+'s',
+  'S2 deepest hint':lv, 'S2 show answer':s2.showAnswer?'y':'n', 'S2 switched to get it done':s2.switched?'y':'n',
+  'S2 fixed by':s2.fixedBy||'not fixed', 'S2 her guess':s2.guess||'—', 'S2 why it broke (her words)':s2.explain||'—',
+  'S3 goals she used':c.goals.map(i=>'goal '+(i+1)).join(', ')||'none',
+  'S3 brief flag (phones)':c.brief||'ignored', 'S3 phone previews opened':Object.keys(c.phone).filter(k=>c.phone[k]).join(', ')||'none',
+  'S3 pick':c.final||'—', 'S3 changed after agent read':c.changed?'y':'n', 'S3 why':c.why||'—',
+  'S3 caught mobile problem':(c.final&&c.final!=='B')||c.phone.B?'likely, confirm':'n',
+  'S4 takes':r.takes.map((t,i)=>`g${i+1} ${t||'—'}`).join(', '),
+  'S4 rated before agent read':r.takeLog.filter(x=>x.beforeRead).length+' of 3',
+  'S4 caught planted image':pc?'y'+(pc.note?' · "'+pc.note+'"':''):'n',
+  'S4 pushed back':pushback?'y':'n', 'S4 marked intentional':S.s4.flags.some(f=>f.kind==='intentional')||Object.values(r.decisions).includes('It’s intentional')?'y':'n',
+  'S4 send stop hit':r.sendStop?'y':'n','S4 saved to':r.saveTo||'—',
+  'control 1–5':S.check.control??'—','predict 1–5':S.check.predict??'—','help −2…+2':S.check.help??'—',
+  'suggested M1 caught the mistake':m1,'suggested M4 she makes the call':m4,'suggested M5 unstuck w/o answer':m5,
+  ...Object.fromEntries(GRADE.map((x,i)=>['M'+(i+1)+' '+x.name,(gradeVals()[i]??'—')+(S.grade.m[i]!==null?' (set by facilitator)':'')])),
+  'spot it on another page (her words)':S.check.m2ans||'—','slowdown felt':S.check.worth||'—',
+  'judgment /8':gradeTotals().judgment,'friction /4':gradeTotals().friction,'total /12':gradeTotals().total,'band':gradeTotals().band,
+  'good friction moments':S.grade.P.length,'bad friction moments':S.grade.U.length,'friction log':S.grade.log.map(l=>(l.k==='P'?'good':'bad')+' · '+l.why+' · '+l.st).join(' | ')||'—',
+ };
+}
+function csvRow(o){return Object.values(o).map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',');}
+function saveSession(){const all=JSON.parse(localStorage.getItem('proart-sessions')||'[]');const o=summary();o.saved=new Date().toISOString();o.events=S.events;const i=all.findIndex(x=>x.person===o.person&&x.version===o.version);if(i>=0)all[i]=o;else all.push(o);localStorage.setItem('proart-sessions',JSON.stringify(all));}
+
+/* ============ render ============ */
+const $=s=>document.querySelector(s);
+const ANIM=['.nudge','.flyout','.compare','.popover','.sheet','.fac','.toast'];
+setInterval(()=>{if(!S.started||S.check.done)return;if(S._ls!==S.stage){S._ls=S.stage;S._st0=Date.now();return;}const lim={s1:240,s2:420,s3:300,s4:360}[S.stage];if(lim&&Date.now()-S._st0>lim*1000){autoFric('U','took a long time on this step ('+S.stage+')');saveSession();}},10000);
+function render(){
+ const st=$('#stage'); gid=0;
+ const had=ANIM.filter(sel=>st.querySelector(sel)); // panels already on screen shouldn't replay their entrance
+ st.innerHTML=`<div class="app">${tabs()}${work()}${dock()}</div>${corner()}${S.flyout&&S.started?flyout():''}${S.toast?`<div class="toast">${esc(S.toast)}</div>`:''}${sheets()}${!S.started?startScreen():''}${S.probe?probe():''}${S.fac?fac():''}`;
+ had.forEach(sel=>st.querySelectorAll(sel).forEach(el=>{el.style.animation='none';}));
+}
+function autoFric(k,why){const g=S.grade;if(g.seen.includes(why))return;g.seen.push(why);g[k].push(S.stage);g.log.push({k,why,st:S.stage,auto:true});ev(k==='P'?'good friction (auto)':'bad friction (auto)',why);}
+function taskBar(){ return '<span class="spacer"></span>';
+ if(!S.started||S.stage==='check'||S.s4.summary) return '<span class="spacer"></span>';
+ let n,t;
+ if(S.stage==='s1'&&!S.s1Done){n=1;t='Set up the project from the brief the way you’d want';}
+ else if(S.stage==='s2'&&!S.s2.fixed){n=2;t='The location filter on Projects isn’t working. Fix it however you normally would';}
+ else if(S.stage==='s2'||(S.stage==='s3'&&!S.s3.applied)){n=3;t='Decide how the filter should look';}
+ else {n=4;t='Check the page before it goes to the client';}
+ return `<div class="taskbar"><b>Task ${n} of 4</b><span>${t}</span></div>`;
+}
+function tabs(){
+ const t=(id,label,ic)=>`<button class="tab ${S.tab===id?'on':''}" data-act="tab" data-tab="${id}"><span class="appdot">${ic}</span>${label}</button>`;
+ let right='';
+ if(S.stage==='s4'&&!S.s4.summary) right=`<button class="toolbtn" data-act="sendclient">${I.send} Send to client</button>`;
+ else if(S.stage==='s3'&&S.s3.applied) right=`<button class="toolbtn gold" data-act="startreview">Start review</button>`;
+ return `<div class="tabs">${t('site','Website v3','Fi')}${t('brief','Kickoff brief','No')}${t('brand','Brand sheet','Br')}${taskBar()}${right}</div>`;
+}
+function work(){
+ if(S.tab!=='site') return `<div class="work docmode"><div class="canvas">${S.tab==='brief'?briefDoc():brandDoc()}</div></div>`;
+ const rv=S.stage==='s4';
+ return `<div class="work ${rv?'review':''}">${layers()}<div class="canvas" id="canvas">${canvas()}</div>${rv?reviewPanel():design()}</div>`;
+}
+function layers(){
+ const on=S.stage==='s2';
+ return `<div class="panel"><div class="ph">Layers</div>
+ <div class="layer">${I.frame}Projects — Desktop</div>
+ <div class="layer l2">${I.rect}Site nav</div><div class="layer l2">${I.text}Heading</div>
+ <div class="layer l2 ${on?'on':''}">${I.rect}Location filter</div><div class="layer l2">${I.rect}Results</div>
+ <div class="layer">${I.frame}Options</div>
+ <div class="layer l2">${I.rect}Filter A · chips</div><div class="layer l2">${I.rect}Filter B · side panel</div><div class="layer l2">${I.rect}Filter C · menu</div>
+ <div class="layer">${I.frame}Refs</div></div>`;
+}
+function design(){
+ const f=S.filter, s2=S.s2;
+ const want=S.stage==='s2'&&s2.wantFix&&!s2.fixed;
+ const lay=S.s3.applied;
+ return `<div class="panel right"><div class="ph" style="padding-left:0">Design</div>
+  <div class="prop">Frame <b>Location filter</b></div>
+  <div class="prop">Layout <b>${lay==='B'?'Vertical · gap 4':lay==='C'?'Menu':'Horizontal · gap 6'}</b></div>
+  <div class="psec"><h4>Interaction</h4>
+   <div class="prop">Trigger <b>On click · chip</b></div>
+   <div class="prop">Action <b>Set variable</b></div>
+   <div class="prop">Variable <b class="mono">selected (list)</b></div>
+   <div class="tiny" style="margin:6px 0 5px">Value</div>
+   <select class="selectbox ${want?'want':''}" data-chg="logic" aria-label="Value for selected">
+    <option value="replace" ${f.logic==='replace'?'selected':''}>= [ this location ]</option>
+    <option value="toggle" ${f.logic==='toggle'?'selected':''}>add or remove this location</option>
+    <option value="clear" ${f.logic==='clear'?'selected':''}>= [ ]  (clear)</option>
+   </select>
+   ${s2.fixed&&s2.fixedBy&&s2.fixedBy!=='her'?`<div class="changed">changed by agent · <button data-act="undo">undo</button></div>`:''}
+  </div>
+  <div class="psec"><h4>Results</h4><div class="prop">Show <b>location in selected</b></div><div class="prop">Empty list <b>shows all</b></div></div>
+  <div class="psec"><h4>Fill</h4><div class="prop">Background <b class="mono">#ECEAE5</b></div></div>
+ </div>`;
+}
+function canvas(){
+ const st=S.stage, s2=S.s2;
+ const view=st==='s4'?S.view:'desk';
+ const lay=S.s3.applied||'orig';
+ let html=`<div class="frame-wrap" id="fw"><div class="frame-label">Projects — ${view==='desk'?'Desktop':'Phone'}${st==='s4'?'<span>· click anything to flag it</span>':' · preview'}</div>${siteHTML({w:view,layout:lay,flag:st==='s4'})}${pinsHTML()}</div>`;
+ if(st==='s4') html+=`<div class="viewtoggle"><button class="${S.view==='desk'?'on':''}" data-act="view" data-v="desk">${I.desk}Desktop</button><button class="${S.view==='phone'?'on':''}" data-act="view" data-v="phone">${I.phone}Phone</button></div>`;
+ if(st==='s2'&&s2.open&&!s2.fixed) html+=nudge();
+ if(st==='s2'&&s2.level>=3&&!s2.fixed&&s2.copyShown!==false) html+=agentCopy();
+ if(st==='s3'&&S.s3.open) html+=compare();
+ if(st==='s4'&&S.s4.pop) html+=popover();
+ return html;
+}
+function pinsHTML(){
+ if(S.stage!=='s4') return '';
+ return S.s4.flags.map((f,i)=>f.pos&&f.view===S.view?`<span class="pin ${f.kind==='intentional'?'keep':''}" style="left:${f.pos.x-10}px;top:${f.pos.y-10}px">${i+1}</span>`:'').join('');
+}
+/* frame geometry: page frame is 700 wide, centered; chip row ~ y 140 from frame top */
+const FX=()=>{const c=document.getElementById('canvas');const w=c?c.clientWidth:990;return Math.round(w/2-350);};
+function nudge(){
+ const s=S.s2, x=FX()+380, y=190;
+ const dots=`<span class="dots">${[0,1,2].map(i=>`<i class="${i>=s.dots?'used':''}"></i>`).join('')}<span style="margin-left:4px">${s.dots} left</span></span>`;
+ const ans=`<button class="link" data-act="answer">Show answer</button>`;
+ let inner='';
+ if(s.level===1) inner=`<div class="top"><span class="lvl">1</span>Hint 1 ${dots}</div><p>Click Bay Area, then Seattle. Watch what happens to Bay Area.</p>
+  <div class="row"><button class="btn gold sm" data-act="tryit">I’ll try it</button><button class="btn sm" data-act="more">More</button><span style="flex:1"></span>${ans}</div>
+  <p class="tiny" style="margin-top:10px">Review’s tomorrow. Switch to Get it done anytime.</p>`;
+ if(s.level===2){
+  if(s.guess===null) inner=`<div class="top"><span class="lvl">2</span>Before the next hint ${dots}</div><p>What do you think is off?</p>
+   <button class="guess" data-act="guess" data-g="replace">Clicking a location replaces the list instead of adding to it</button>
+   <button class="guess" data-act="guess" data-g="tags">The cards are missing their location</button>
+   <button class="guess" data-act="guess" data-g="all">The All chip is overriding the others</button>
+   <input class="goalin" style="margin-top:6px;font-size:13px" placeholder="Something else? Type it and press Enter" data-key="guess">
+   <div class="row"><span style="flex:1"></span>${ans}</div>`;
+  else inner=`<div class="top"><span class="lvl">2</span>Your guess ${dots}</div><p>${s.guessRight?'Yes, that’s the spot. Want to fix it yourself, or see the pattern on a copy first?':'Close. The cards are fine. The problem is in what happens on the second click. Want to see the pattern on a copy?'}</p>
+   <div class="row">${s.guessRight?`<button class="btn gold sm" data-act="tryit">I’ll fix it</button>`:''}<button class="btn sm ${s.guessRight?'':'gold'}" data-act="tocopy">Show me on a copy</button><span style="flex:1"></span>${ans}</div>`;
+ }
+ if(s.level===3) inner=`<div class="top"><span class="lvl">3</span>Pattern on a copy ${dots}</div><p>I put a copy under your filter that keeps both picks. Your file hasn’t changed. Try it, then spot what’s different in its On click.</p>
+  <div class="row"><button class="btn gold sm" data-act="fixmine">I’ll fix mine</button><button class="btn sm" data-act="applycopy">Apply to mine</button><span style="flex:1"></span>${ans}</div>
+  <p class="tiny" style="margin-top:10px">Applying changes 1 property in your Filter. You can undo it.</p>`;
+ if(s.level===4) inner=`<div class="top"><span class="lvl">${I.eye}</span>The answer</div><p>On click sets <span class="mono" style="color:var(--gold)">selected</span> to just the location you clicked, so the first pick gets thrown away. Change the Value to <b style="font-weight:500">add or remove this location</b>.</p>
+  <p class="tiny" style="margin-top:8px">This one won’t count as practice, and that’s fine.</p>
+  <div class="row"><button class="btn gold sm" data-act="fixmine">I’ll change it</button><button class="btn sm" data-act="applyanswer">Change it for me</button></div>`;
+ return `<div class="connector" style="left:${FX()+306}px;top:205px;width:${x-FX()-306}px"></div><div class="nudge" style="left:${x}px;top:${y}px"><button class="x" data-act="closenudge" aria-label="Close hint">${I.x}</button>${inner}</div>`;
+}
+function agentCopy(){
+ const x=FX()+34, y=236; const sel=S.s2.copySel||['Bay Area','Seattle'];
+ return `<div class="agentcopy" style="left:${x}px;top:${y}px;width:330px"><div class="cap">Agent’s copy · not applied <span>your file is unchanged</span></div>
+  <div class="chips" style="margin-bottom:8px">${['All',...LOCS].map(l=>`<button class="chip ${l==='All'?(sel.length?'':'on'):(sel.includes(l)?'on':'')}" data-act="copychip" data-loc="${l}">${l}</button>`).join('')}</div>
+  <code>On click → selected = selected ± this location</code><code style="color:var(--text3)">yours: selected = [ this location ]</code></div>`;
+}
+function compare(){
+ const c=S.s3;
+ const goalChips=S.goals.map((g,i)=>`<button class="gchip ${c.goals.includes(i)?'on':''}" data-act="cgoal" data-i="${i}"><span class="ck">${c.goals.includes(i)?I.check:''}</span>${esc(g.text)}</button>`).join('');
+ const flag=c.brief==='dismissed'?'':`<div class="briefflag">${I.pin}<span><b>The brief also mentions</b> 62% of visits are on phones</span><span class="sp"></span>${c.brief==='added'?'<span style="color:var(--gold)">Added to this call</span>':`<button class="btn sm" data-act="brief" data-v="added">Add</button><button class="btn ghost sm" data-act="brief" data-v="dismissed">Dismiss</button>`}</div>`;
+ const opt=(k,name,desc)=>{const v=c.view[k];const sc=v==='desk'?0.39:0.56;
+  return `<div class="opt ${c.pick===k||(c.locked&&c.final===k)?'picked':''}"><div class="oh"><b>${k} · ${name}</b><div class="minitog"><button class="${v==='desk'?'on':''}" data-act="optview" data-k="${k}" data-v="desk">Desktop</button><button class="${v==='phone'?'on':''}" data-act="optview" data-k="${k}" data-v="phone">Phone</button></div></div>
+  <div class="prev"><div class="scaler" style="transform:translateX(-50%) scale(${sc})">${siteHTML({w:v,layout:k,mini:true,interactive:false})}</div></div><div class="desc">${desc}</div></div>`;};
+ const picks=['A','B','C','Mix','Neither'].map(k=>`<button class="pk ${c.pick===k?'on':''}" data-act="pick" data-k="${k}" ${c.locked?'disabled':''}>${k}</button>`).join('');
+ let read;
+ if(!c.locked) read=`<div class="agentread hidden">${face('sm')} Agent’s read shows after you pick.</div>`;
+ else{
+  const rows=[['A','All locations visible on desktop and phone.'],['B','Clean on desktop. No filter on phone.'],['C','Works on phone, but one location at a time.']];
+  const diff=c.final!=='A';
+  read=`<div class="agentread"><div style="display:flex;gap:10px;align-items:center;margin-bottom:8px">${face('sm')}<b style="font:600 13.5px var(--title)">Agent’s read</b><span class="tiny">you picked ${esc(c.final)}${c.why?` · “${esc(c.why)}”`:''}</span></div>
+   ${rows.map(([k,t])=>`<div class="readrow"><span class="mark">${k}</span><span>${t}</span></div>`).join('')}
+   <p style="font-size:13px;color:var(--text);margin-top:8px">I’d lean A for your goals and the phone note. ${diff?'A difference isn’t always a mistake.':'We agree.'}</p>
+   <div class="row" style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+    <button class="btn gold" data-act="applylayout">Use ${c.final==='Mix'||c.final==='Neither'?'A as a start':esc(c.final)} on the page</button>
+    ${diff?`<button class="btn" data-act="switchA">Switch to A</button>`:''}
+    <button class="btn ghost" data-act="relook">Look again</button>
+   </div></div>`;
+ }
+ return `<div class="compare"><div style="display:flex;justify-content:space-between;align-items:flex-start"><div><h2>Pick a filter layout</h2><p class="lead">Nothing changes until you choose.</p></div><button class="btn ghost sm" data-act="closecompare">Later</button></div>
+  <div class="cstep"><div class="q">Which goals matter here?</div>${goalChips}${flag}</div>
+  <div class="opts">${opt('A','Chips','Chips above the grid')}${opt('B','Side panel','Checkbox list on the left')}${opt('C','Menu','One dropdown menu')}</div>
+  <div class="cstep"><div class="q">Your pick</div><div class="pickbar">${picks}<input data-key="why" placeholder="${c.pick==='Mix'?'What would you take from each?':c.pick==='Neither'?'What direction instead?':'Why? (optional)'}" value="${esc(c.why)}" ${c.locked?'disabled':''}><button class="btn gold" data-act="lock" ${!c.pick||c.locked?'disabled':''}>${I.lock} Lock in</button></div></div>
+  ${read}</div>`;
+}
+function popover(){
+ const p=S.s4.pop;
+ return `<div class="popover" style="left:${Math.min(p.x+12,640)}px;top:${Math.min(p.y+12,560)}px"><div class="t">${esc(p.name)}</div>
+  <input data-key="popnote" placeholder="What’s going on? One line" value="${esc(S.s4.popNote)}">
+  <div style="display:flex;gap:6px"><button class="btn sm" style="flex:1;justify-content:center;border-color:var(--red);color:#ffb3b5" data-act="flagas" data-k="fix">Fix before sending</button><button class="btn sm" style="flex:1;justify-content:center" data-act="flagas" data-k="intentional">It’s intentional</button></div>
+  <button class="link" style="margin-top:8px" data-act="closepop">Cancel</button></div>`;
+}
+function reviewPanel(){
+ const r=S.s4, all=r.takes.every(Boolean);
+ const goals=S.goals.map((g,i)=>{
+  const t=r.takes[i], rd=agentRead(i);
+  let extra='';
+  if(t==='Unsure'&&!r.revealed) extra=`<div class="guide"><span class="q">?</span><span>${GUIDES[i]}</span></div>`;
+  if(r.revealed){
+   const same=t===rd.take;
+   if(same) extra=`<div class="agree">We agree.</div>`;
+   else { const d=r.decisions[i];
+    extra=`<div class="diff"><div class="vs"><span>You <b>${esc(t)}</b></span><span>Agent <b>${rd.take}</b></span></div><p>${rd.why}</p>
+     ${d?`<p style="margin-top:8px;color:var(--gold)">You chose: ${esc(d)}${r.reasons&&r.reasons[i]?` · “${esc(r.reasons[i])}”`:''} <button class="link" data-act="undodecision" data-i="${i}">undo</button></p>`:
+     `<div class="acts"><button class="btn sm" data-act="decide" data-i="${i}" data-d="Fix it">Fix it</button><button class="btn sm" data-act="decide" data-i="${i}" data-d="Accept agent’s read">Accept its read</button><button class="btn sm" data-act="decide" data-i="${i}" data-d="Keep my call">Keep my call</button><button class="btn sm" data-act="decide" data-i="${i}" data-d="It’s intentional">It’s intentional</button></div>
+     <input class="goalin" style="margin-top:6px;font-size:12.5px;padding:7px 10px" placeholder="Why? Needed for keep or intentional" data-key="reason" data-i="${i}" value="${esc((r.reasons||{})[i]||'')}">`}</div>`;}
+  }
+  return `<div class="goalcard"><div class="gt">${esc(g.text)}</div><div class="takes">${['Meets','Sort of','Not yet','Unsure'].map(x=>`<button class="take ${t===x?'on':''}" data-act="take" data-i="${i}" data-t="${x}">${x}</button>`).join('')}</div>${extra}</div>`;
+ }).join('');
+ const flags=r.flags.length?`<div class="flaglist"><div class="lbl">Your flags</div>${r.flags.map((f,i)=>`<div class="flagitem"><span class="n ${f.kind==='intentional'?'keep':''}">${i+1}</span><span style="flex:1">${esc(f.name)} · ${f.kind==='fix'?'fix before sending':'intentional'}${f.note?` · “${esc(f.note)}”`:''}</span><button class="link" data-act="unflag" data-i="${i}">remove</button></div>`).join('')}</div>`:'';
+ const read=r.revealed?'':`<div class="hiddenread">${face('sm')}<span style="flex:1">${all?'Ready when you are.':'My read stays hidden until you’ve given each goal a take.'}</span>${all?`<button class="btn gold sm" data-act="reveal">See agent’s read</button>`:''}</div>`;
+ const stop=r.sendStop?`<div class="sendstop">${r.takes.map((t,i)=>t?'':`Goal ${i+1} has no take from you yet. `).join('')}Add one, or send anyway.<div style="display:flex;gap:6px;margin-top:8px"><button class="btn sm" data-act="closestop">Add a take</button><button class="btn ghost sm" data-act="sendanyway">Send anyway</button></div></div>`:'';
+ return `<div class="panel right rv"><h3>Review before the client</h3><div class="sub">Your goals from kickoff · client sees it at 2 PM</div>${goals}${read}${flags}${stop}
+  <div class="psec" style="margin-top:16px"><div class="lbl" style="margin-bottom:6px">Save summary to</div><div class="saveto">${['Client review','Team review','Just me'].map(x=>`<button class="${r.saveTo===x?'on':''}" data-act="saveto" data-v="${x}">${x}</button>`).join('')}</div>
+  <button class="btn gold" style="width:100%;justify-content:center;margin-top:10px" data-act="savesummary">Save summary</button></div></div>`;
+}
+function corner(){
+ if(!S.started) return '';
+ const s2=S.s2, lit=S.stage==='s2'&&s2.lit&&!s2.open;
+ const fstate=S.paused?'paused':(S.stage==='s2'&&s2.open?'asking':'');
+ const last=S.undo[S.undo.length-1];
+ const showAns=S.stage==='s2'&&!s2.fixed&&isPractice()&&S.mode==='learn';
+ return `<div class="corner ${S.stage==='s4'&&S.tab==='site'?'inreview':''}"><div class="cornerbar">
+  <div class="seg"><button class="${S.mode==='learn'?'on':''}" data-act="mode" data-m="learn">Learn it</button><button class="${S.mode==='done'?'on':''}" data-act="mode" data-m="done">Get it done</button></div>
+  ${showAns?`<span class="sep"></span><button class="cb" data-act="answer">${I.eye}Show answer</button>`:''}
+  <span class="sep"></span><button class="cb" data-act="undo" ${last?'':'disabled'} title="${last?esc('Undo · '+last.label):'Nothing to undo'}">${I.undo}Undo</button>
+ </div><button class="facebtn ${lit?'lit':''}" data-act="face" aria-label="Agent">${face(fstate)}${S.flyout?'':(lit?'':'')}</button></div>`;
+}
+function flyout(){
+ const st=S.stage, s2=S.s2;
+ let body='', sub='Arden Hale · '+({s1:'Kickoff',s2:'Build',s3:'Build',s4:'Evaluate'}[st]||'');
+ if(S.paused){
+  body=`<p>I’m paused. I won’t file, watch or suggest anything until you turn me back on.</p><div style="margin-top:12px"><button class="btn gold" data-act="pause">${I.play} Turn back on</button></div>`;
+ } else if(st==='s1'&&!S.s1Done){
+  body=`<p>New project from the Arden Hale brief. I pulled 3 goals out of it. Keep them, or put them in your own words.</p>
+   ${S.goals.map((g,i)=>`<div class="goalrow"><input class="goalin" data-key="goal" data-i="${i}" value="${esc(g.text)}" aria-label="Goal ${i+1}"><div class="src"><span>${g.orig===BRIEF_GOALS[i]?'from the brief':'your goal'}</span>${g.text!==g.orig?`<button class="link" data-act="resetgoal" data-i="${i}">use the brief’s wording</button>`:''}</div></div>`).join('')}
+   <p style="margin-top:16px">Anything you want to practice on this one? Up to 2, or none.</p>
+   <div style="margin-top:4px">${SKILLS.map(k=>`<button class="skill ${S.skills.includes(k.id)?'on':''}" data-act="skill" data-k="${k.id}">${k.name}${k.note?` <small>· ${k.note}</small>`:''}</button>`).join('')}</div>
+   <div style="display:flex;gap:8px;margin-top:16px"><button class="btn gold" data-act="s1done">Done, set it up</button></div>
+   <p class="sub">Everything else runs quietly. You’ll see these goals again when you decide and review.</p>`;
+ } else if(st==='s2'){
+  if(s2.fixed&&!s2.explained){
+   const how=s2.fixedBy==='her'?'You fixed it. Both picks stay now.':'Done. I changed 1 property in your Filter, so picks add and remove instead of replacing each other.';
+   body=`<p>${how}</p><p style="margin-top:12px">One question before Friday. In your own words, why did the old version drop the first location?</p>
+    <textarea class="reply" data-key="explain" placeholder="It was…">${esc(s2.explain)}</textarea>
+    <div style="display:flex;gap:8px;margin-top:10px"><button class="btn gold" data-act="explain">Save to build notes</button><button class="btn ghost" data-act="skipexplain">Skip</button></div>
+    <p class="sub">So you can explain it to the client yourself.</p>`;
+  } else if(s2.fixed){
+   body=`<p>Your 3 filter sketches are on the Options page. Want to compare them against your goals?</p><div style="display:flex;gap:8px;margin-top:12px"><button class="btn gold" data-act="opencompare">Compare</button><button class="btn ghost" data-act="closefly">Later</button></div>`;
+  } else if(!isPractice()){
+   body=`<p>The location filter drops the first pick. This isn’t one you’re practicing, so here’s the quick way.</p><div style="display:flex;gap:8px;margin-top:12px"><button class="btn gold" data-act="applyanswer">Fix it for me</button><button class="btn ghost" data-act="closefly">I’ll do it</button></div>`;
+  } else {
+   body=`<div style="display:flex;justify-content:space-between;font-size:13px"><span>Build the filter logic</span><span class="tiny">you’re practicing</span></div><div class="stagebar"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+    <p class="sub" style="margin-top:4px">This is the one you said you’d practice, so I’m staying out of it unless you ask.</p>
+    <div style="margin-top:12px"><button class="btn" data-act="help">Help me</button></div>`;
+  }
+ } else if(st==='s3'){
+  body=S.s3.applied?`<p>Layout ${esc(S.s3.applied)} is on the page. Client review is Friday at 2. Want to go through it first?</p><div style="display:flex;gap:8px;margin-top:12px"><button class="btn gold" data-act="startreview">Start review</button><button class="btn ghost" data-act="closefly">Later</button></div>`
+   :`<p>Your filter sketches are waiting on the Options page.</p><div style="margin-top:12px"><button class="btn gold" data-act="opencompare">Compare</button></div>`;
+ } else if(st==='s4'){
+  body=`<p>Your goals are pinned next to the page. Go through it like you would before sending. You go first, then I’ll say where I read it differently.</p>`;
+ } else body=`<p>All quiet.</p>`;
+ if(S.pausedLog&&!S.paused){ body=`<p>While I was off you made ${S.pausedLog} changes. Add them to the log?</p><div style="display:flex;gap:8px;margin-top:10px"><button class="btn sm" data-act="catchup" data-v="add">Add them</button><button class="btn ghost sm" data-act="catchup" data-v="skip">Skip</button></div>`+`<div style="height:12px"></div>`+body; }
+ const logs=S.log.slice(0,3).map(l=>{const u=S.undo.find(x=>x.item===l);return `<div class="logrow ${l.undone?'undone':''}"><span>${esc(l.label)}</span>${u&&!l.undone?`<button data-act="undoitem" data-label="${esc(l.label)}">undo</button>`:''}</div>`;}).join('');
+ return `<div class="flyout"><div class="fhead">${face('sm'+(S.paused?' paused':''))}<div class="who"><b>Agent</b><span>${sub}</span></div><button class="btn sm" data-act="pause">${S.paused?I.play+' Resume':I.pause+' Pause'}</button><button class="btn ghost sm" data-act="closefly" aria-label="Close">${I.x}</button></div>
+  <div class="fbody">${body}</div>
+  ${S.log.length&&!(st==='s1'&&!S.s1Done)?`<div class="fsec"><div class="lbl">While you worked</div>${logs}</div>`:''}
+  <div class="ask"><input placeholder="Ask, or point at something" data-key="ask"><button class="btn ghost sm" data-act="asksend" aria-label="Send">${I.send}</button></div></div>`;
+}
+function dock(){
+ const c=CLOCK[S.stage]||CLOCK.s4;
+ return `<div class="dock"><span class="ic ${S.tab==='site'?'on':''}">Fi</span><span class="ic ${S.tab==='brief'?'on':''}">No</span><span class="ic">SC</span><span class="ic ${S.tab==='brand'?'on':''}">Br</span><span class="ic">Fo</span><div class="clock">${c[0]}<br><span>${c[1]}</span></div></div>`;
+}
+function briefDoc(){
+ return `<div class="docwrap"><div class="doc"><h1>Arden Hale · website refresh</h1><div class="meta">Client brief · sent Nov 3 · client review Fri Nov 28, 2 PM</div>
+ <p>Arden Hale is a 14-person architecture and interiors studio working across the Bay Area, Seattle and Portland.</p>
+ <h2>What we want</h2>
+ <p>The site should <span class="hl">feel crafted and calm</span>, like walking through one of our buildings. Commercial developers are our growth market, so it has to be <span class="hl">credible to commercial developers</span>, not only to homeowners.</p>
+ <p>Visitors should be able to <span class="hl">browse projects by type and by location</span>.</p>
+ <h2>Things to know</h2>
+ <ul><li>About 62% of our visits come from phones, mostly people we forward a link to.</li><li>All text should meet AA contrast.</li><li>Photography follows the brand sheet.</li></ul>
+ <h2>Projects to feature</h2>
+ <p>Oak House, Hill Residence, Canyon Cabin (residential). Harbor Tower, Civic Library, Atrium Offices (commercial).</p></div></div>`;
+}
+function brandDoc(){
+ const sw=(c,n)=>`<div><i style="background:${c}"></i><span>${n}<br>${c}</span></div>`;
+ return `<div class="docwrap"><div class="doc brand"><h1>Arden Hale · brand sheet</h1><div class="meta">One page. Keep it next to you.</div>
+ <h2>Palette</h2><div class="sw">${sw('#ECEAE5','Stone')}${sw('#1E1F21','Ink')}${sw('#5D6670','Slate')}${sw('#A27C55','Timber, accents only')}</div>
+ <h2>Type</h2><p>Serif for headings. Plain sans for everything else. No all-caps except the wordmark.</p>
+ <h2>Photography</h2>
+ <div class="rule"><b>Cool, natural daylight.</b> True to the material. No warm or orange grading and no heavy filters. Warmth comes from the materials, never from the color grade.</div>
+ <div class="photos"><figure><div class="ph-img">${photo('oak')}</div>Yes · daylight, true color</figure><figure><div class="ph-img warm">${photo('canyon')}</div>No · warm grade</figure></div>
+ <h2>Voice</h2><p>Plain, specific, calm. Say what the building does.</p></div></div>`;
+}
+function sheets(){
+ if(S.s4.summary&&!S.check.done&&!S.check.open){
+  const r=S.s4;
+  const rows=S.goals.map((g,i)=>{const rd=agentRead(i);const d=r.decisions[i];return `<div class="sumrow"><div>${esc(g.text)}<small>you said ${esc(r.takes[i]||'no take')} · agent said ${rd.take}${d?` · you chose ${esc(d)}`:''}</small></div><div class="st">${esc(r.takes[i]||'—')}</div></div>`;}).join('');
+  const fl=r.flags.map(f=>`<div class="sumrow"><div>${esc(f.name)}<small>${f.note?esc(f.note):'no note'}</small></div><div class="st">${f.kind==='fix'?'Fix':'Intentional'}</div></div>`).join('');
+  const b=S.s2.fixedBy==='her'?(S.s2.maxLevel?`You built the filter fix yourself after ${S.s2.maxLevel===1?'one hint':'a few hints'}.`:'You built the filter fix with no hints.'):'The agent applied the filter fix.';
+  return `<div class="sheet"><div class="inner"><h2>Review summary</h2><p class="lead">Saved to ${esc(r.saveTo||'Just me')} · for Friday 2 PM</p><div style="margin-top:18px">${rows}${fl}<div class="sumrow"><div>From Build<small>${b}${S.s2.explain?` Your note: “${esc(S.s2.explain)}”`:''}</small></div><div class="st">Filter</div></div></div>
+  <div style="display:flex;gap:8px;margin-top:22px"><button class="btn gold" data-act="tocheck">Finish</button><button class="btn ghost" data-act="backreview">Back to review</button></div></div></div>`;
+ }
+ if(S.check.open&&!S.check.done){
+  const c=S.check;
+  const sc=(k,vals)=>`<div class="scale">${vals.map(v=>`<button class="${c[k]===v?'on':''}" data-act="check" data-k="${k}" data-v="${v}">${v>0&&k==='help'?'+'+v:v}</button>`).join('')}</div>`;
+  return `<div class="sheet"><div class="inner"><h2>Last few questions</h2><p class="lead">How it felt. There are no right answers.</p>
+  <div class="qrow"><div class="qt">I felt in control of what happened.</div>${sc('control',[1,2,3,4,5])}<div class="scale-ends"><span>not at all</span><span>completely</span></div></div>
+  <div class="qrow"><div class="qt">I could tell what the agent would do next.</div>${sc('predict',[1,2,3,4,5])}<div class="scale-ends"><span>not at all</span><span>always</span></div></div>
+  <div class="qrow"><div class="qt">The amount of help was…</div>${sc('help',[-2,-1,0,1,2])}<div class="scale-ends"><span>way too little</span><span>just right</span><span>way too much</span></div></div>
+  <div class="qrow"><div class="qt">The parts where it slowed you down on purpose felt…</div><div class="worth">${[['worth','Worth it'],['mixed','Mixed'],['annoying','Annoying']].map(([k,l])=>`<button class="${c.worth===k?'on':''}" data-act="checkw" data-v="${k}">${l}</button>`).join('')}</div></div>
+  <div class="qrow"><div class="qt">If this filter broke the same way on a different page, how would you spot it?</div><textarea class="m2" data-key="m2ans" placeholder="A sentence or two">${esc(c.m2ans)}</textarea></div>
+  <button class="btn gold" style="margin-top:26px" data-act="checkdone" ${c.control&&c.predict&&c.help!==null&&c.worth?'':'disabled'}>Done</button></div></div>`;
+ }
+ if(S.check.done) return `<div class="sheet"><div class="inner"><div class="facebtn" style="margin-bottom:18px">${face()}</div><h2>Sent to the client.</h2><p class="lead">That’s the whole flow.</p></div></div>`;
+ return '';
+}
+function startScreen(){
+ return `<div class="start"><div class="inner"><div class="facebtn">${face()}</div><h1>You’re Ava, a designer at a small agency.</h1><p>An architecture firm sent a brief for their website, and the client review is tomorrow. Your job is to get the Projects page ready. Click around like you would on a real project.</p>
+ <div class="row"><button class="btn gold" data-act="start" style="height:40px;padding:0 18px">Open the project</button></div>
+ </div></div>`;
+}
+function fac(){
+ const o=summary(); const all=JSON.parse(localStorage.getItem('proart-sessions')||'[]');
+ const sug=k=>k.startsWith('suggested');
+ return `<div class="fac"><header><b>Session panel</b><button class="btn ghost sm" data-act="fac">${I.x}</button></header><div class="body">
+ <h4>Who</h4><div class="grid2"><select data-chg="pid">${['P1','P2','P3','P4','P5','P6','P7','P8'].map(p=>`<option ${S.pid===p?'selected':''}>${p}</option>`).join('')}</select><input data-key="version" value="${esc(S.version)}" aria-label="Version label"></div>
+ <p class="note">One tester per session. Pick their number, keep the version label neutral.</p>
+ <h4>Grading · judgment + productive friction</h4>${gradeHTML()}
+ <h4>Jump to a station</h4><div class="grid2"><button class="btn sm" data-act="jump" data-s="s1">S1 · kickoff</button><button class="btn sm" data-act="jump" data-s="s2">S2 · stuck</button><button class="btn sm" data-act="jump" data-s="s3">S3 · deciding</button><button class="btn sm" data-act="jump" data-s="s4">S4 · review</button><button class="btn sm" data-act="jump" data-s="check">Quick check</button><button class="btn sm" data-act="reset">Reset for next person</button></div>
+ <h4>Concept probes · static, reaction only</h4><div class="grid2"><button class="btn sm" data-act="probe" data-p="refs">Refs → taste words</button><button class="btn sm" data-act="probe" data-p="explore">Explore one more</button><button class="btn sm" data-act="probe" data-p="taste">Her taste file</button></div>
+ <h4>Auto-filled score sheet</h4><div class="kv">${Object.entries(o).map(([k,v])=>`<span>${esc(k)}</span><b class="${sug(k)?'sugg':''}">${esc(v)}</b>`).join('')}</div>
+ <p class="note">Everything she tapped, for reference. The grading above is what counts.</p>
+ <div class="grid2" style="margin-top:10px"><button class="btn sm" data-act="copycsv">Copy row for score sheet</button><button class="btn sm" data-act="dl">Download all (${all.length})</button></div>
+ <h4>Event log</h4><div class="ev">${S.events.map(e=>`${String(e.t).padStart(4,' ')}s  ${e.st}  ${esc(e.type)}${e.detail?' · '+esc(e.detail):''}`).join('<br>')||'nothing yet'}</div>
+ </div></div>`;
+}
+function probe(){
+ const p=S.probe;
+ const cap={refs:'Touchpoint 2 · when would you use this? when would it bug you?',explore:'Touchpoint 3 · when would you use this? when would it bug you?',taste:'Touchpoint 7 · when would you use this? when would it bug you?'}[p];
+ let body='';
+ if(p==='refs') body=`<div class="flyout" style="position:relative;right:auto;bottom:auto;width:440px"><div class="fhead">${face('sm')}<div class="who"><b>Agent</b><span>end of session</span></div></div><div class="fbody"><p>You saved 12 refs today. Pin the ones that matter.</p>
+  <div class="refgrid">${['oak','hill','canyon','harbor','civic','atrium'].map((k,i)=>`<div class="r">${photo(k)}<span class="pn ${i<3&&i!==1?'on':''}">${I.pin.replace('currentColor',i<3&&i!==1?'#14110D':'#B5B0A8')}</span></div>`).join('')}</div>
+  <p style="margin-top:14px">Why does it matter? One word, optional.</p><div style="margin-top:4px">${['quiet','crafted','editorial','honest light'].map((w,i)=>`<span class="skill ${i===0?'on':''}">${w}</span>`).join('')}</div>
+  <div style="display:flex;gap:8px;margin-top:14px"><button class="btn gold">Done</button><button class="btn ghost">Skip</button></div></div></div>`;
+ if(p==='explore') body=`<div style="display:flex;gap:14px;align-items:flex-end"><div class="flyout" style="position:relative;right:auto;bottom:auto;width:400px"><div class="fhead">${face('sm')}<div class="who"><b>Agent</b><span>before you commit</span></div></div><div class="fbody"><p>You’ve tried 1 direction for the filter. Here’s how 2 of your pinned refs handle it.</p><div class="refgrid" style="grid-template-columns:repeat(2,1fr)"><div class="r">${photo('atrium')}</div><div class="r">${photo('harbor')}</div></div><p class="sub">Only your own refs. Nothing generated.</p><div style="display:flex;gap:8px;margin-top:12px"><button class="btn gold">Sketch another</button><button class="btn ghost">Skip</button></div></div></div><button class="facebtn lit">${face()}</button></div>`;
+ if(p==='taste') body=`<div class="doc" style="background:var(--panel);color:var(--text);width:640px"><h1>Your taste file</h1><div class="meta" style="color:var(--text3)">Yours to edit. Your next kickoff starts from here.</div>
+  <h2>Criteria you keep coming back to</h2><ul><li>Feels crafted and calm</li><li>Let the material carry the warmth</li><li>Filters people can reach on a phone</li></ul>
+  <h2>Reasons you gave</h2><ul><li>“Chips over a menu, every location should be visible” · Arden Hale, Nov 27</li></ul>
+  <h2>Skills</h2>
+  ${[['Front-end logic','practicing · 1 win without help'],['Layout grids','got it'],['Photo selection','not picked']].map(([n,s])=>`<div class="sumrow"><div>${n}<small>${s}</small></div><div style="display:flex;gap:6px"><button class="btn sm">I got this</button><button class="btn sm">Still shaky</button></div></div>`).join('')}</div>`;
+ return `<div class="probe"><div class="cap">${cap}</div><button class="btn ghost sm close" data-act="probe" data-p="">${I.x} Close</button>${body}</div>`;
+}
+
+/* ============ events ============ */
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-act]');
+ if(!b&&S.started&&!S.fac&&!e.target.closest('input,textarea,select,label,a,.fac')){const n=Date.now();S._dc=(S._dc||[]).filter(t=>n-t<4000);S._dc.push(n);if(S._dc.length>=3){S._dc=[];autoFric('U','clicked around with nothing happening ('+S.stage+')');saveSession();}}
+ if(!b) { if(S.s4.pop&&!e.target.closest('.popover')){S.s4.pop=null;render();} return; }
+ const a=b.dataset.act, d=b.dataset;
+ const A={
+  start(){S.started=true;S.t0=Date.now();S.stage='s1';S.tab='brief';S.flyout=true;ev('station','S1 kickoff');},
+  tab(){S.tab=d.tab;ev('opened tab',d.tab);},
+  face(){ if(S.stage==='s2'&&!S.s2.fixed&&!S.paused){ ev('tapped the agent',S.s2.lit?'dot was lit':'dot not lit'); if(S.s2.level>0||S.s2.lit){openHelp();return;} } S.flyout=!S.flyout; },
+  closefly(){S.flyout=false;},
+  pause(){ if(S.paused){S.paused=false;ev('agent on');} else {S.paused=true;S.pausedLog=0;ev('agent paused');} },
+  catchup(){ addLog(d.v==='add'?`Added ${S.pausedLog} changes from while I was off`:'Skipped catch-up'); S.pausedLog=0; },
+  mode(){switchMode(d.m);return 'nr';},
+  undo(){doUndo();return 'nr';},
+  undoitem(){const u=S.undo.find(x=>x.label===d.label&&!x.item.undone);doUndo(u);return 'nr';},
+  asksend(){const i=document.querySelector('[data-key="ask"]');if(i&&i.value.trim()){ev('typed to agent',i.value.trim());autoFric('U','asked the agent for help it can’t give ('+S.stage+')');toast('In this test I can only help with what’s on screen.');}return 'nr';},
+  skill(){const k=d.k;if(S.skills.includes(k))S.skills=S.skills.filter(x=>x!==k);else if(S.skills.length<2)S.skills.push(k);else toast('Up to 2. Unpick one first.');},
+  resetgoal(){S.goals[d.i].text=S.goals[d.i].orig;},
+  s1done(){S.s1Done=true;if(S.goals.some(g=>goalScore(g)!==0&&goalScore(g)!=='blank'))autoFric('P','put the goals in her own words');ev('S1 goals',S.goals.map(g=>`${goalScore(g)}: ${g.text}`).join(' | '));ev('S1 skills',S.skills.join(',')||'none');addLog('Set up Website v3 from your goals');startS2();},
+  chip(){filterClick(d.loc);},
+  help(){openHelp();return 'nr';},
+  tryit(){S.s2.open=false;ev('chose to try');},
+  more(){goLevel(2);},
+  guess(){S.s2.guess=d.g;S.s2.guessRight=d.g==='replace';ev('her guess',b.textContent.trim());},
+  tocopy(){goLevel(3);S.s2.copySel=['Bay Area','Seattle'];},
+  copychip(){const s=S.s2.copySel||[];const l=d.loc;S.s2.copySel=l==='All'?[]:(s.includes(l)?s.filter(x=>x!==l):[...s,l]);},
+  fixmine(){S.s2.open=false;S.s2.wantFix=true;ev('chose to fix it herself');},
+  applycopy(){setLogic('toggle','agent · applied copy');},
+  answer(){showAnswer();},
+  applyanswer(){if(!S.s2.showAnswer&&S.s2.level<4){S.s2.showAnswer=S.mode!=='done'&&isPractice();}setLogic('toggle',isPractice()?'agent · from the answer':'agent · not practice');},
+  closenudge(){S.s2.open=false;ev('closed hint');},
+  explain(){const t=document.querySelector('[data-key="explain"]');S.s2.explain=t?t.value.trim():S.s2.explain;S.s2.explained=true;ev('explained why it broke',S.s2.explain||'(empty)');if(S.s2.explain)autoFric('P','explained why the filter broke');if(S.s2.explain)addLog('Saved your note to build notes');},
+  skipexplain(){S.s2.explained=true;ev('skipped explain');},
+  opencompare(){openCompare();return 'nr';},
+  closecompare(){S.s3.open=false;S.flyout=true;ev('closed compare');},
+  cgoal(){const i=+d.i,c=S.s3;c.goals=c.goals.includes(i)?c.goals.filter(x=>x!==i):[...c.goals,i];},
+  brief(){S.s3.brief=d.v;ev('brief flag',d.v);},
+  optview(){S.s3.view[d.k]=d.v;if(d.v==='phone'&&!S.s3.phone[d.k]){S.s3.phone[d.k]=true;ev('opened phone preview',d.k);}},
+  pick(){S.s3.pick=d.k;},
+  lock(){const w=document.querySelector('[data-key="why"]');if(w)S.s3.why=w.value.trim();lockPick();return 'nr';},
+  switchA(){S.s3.final='A';S.s3.changed=true;ev('S3 switched to agent’s pick','A');},
+  relook(){S.s3.locked=false;S.s3.changed=true;ev('S3 looked again');},
+  applylayout(){applyLayout();return 'nr';},
+  startreview(){startReview();return 'nr';},
+  view(){S.view=d.v;ev('review view',d.v);},
+  flag(){const fw=document.getElementById('fw').getBoundingClientRect();const scale=fw.width/document.getElementById('fw').offsetWidth;const r=b.getBoundingClientRect();
+   const cv=document.getElementById('canvas').getBoundingClientRect();
+   S.s4.pop={id:d.id,name:d.name,x:(e.clientX-cv.left)/scale,y:(e.clientY-cv.top)/scale,pos:{x:(r.left-fw.left)/scale+ (r.width/scale)-8,y:(r.top-fw.top)/scale+12}};S.s4.popNote='';},
+  closepop(){S.s4.pop=null;},
+  flagas(){const p=S.s4.pop;const inp=document.querySelector('[data-key="popnote"]');const note=inp?inp.value.trim():'';S.s4.flags=S.s4.flags.filter(f=>f.id!==p.id);S.s4.flags.push({id:p.id,name:p.name,kind:d.k,note,pos:p.pos,view:S.view,beforeRead:!S.s4.revealed,t:now()});ev('flagged',`${p.name} · ${d.k}${note?' · '+note:''}${!S.s4.revealed?' (before agent read)':''}`);if(p.id==='photo-'+PLANTED)autoFric('P','caught the off-brand photo');S.s4.pop=null;},
+  unflag(){const f=S.s4.flags.splice(+d.i,1)[0];ev('removed flag',f.name);},
+  take(){setTake(+d.i,d.t);return 'nr';},
+  reveal(){S.s4.revealed=true;ev('agent read shown',S.goals.map((g,i)=>`g${i+1} her ${S.s4.takes[i]} / agent ${agentRead(i).take}`).join(', '));},
+  decide(){const i=+d.i;S.s4.reasons=S.s4.reasons||{};const inp=document.querySelector(`[data-key="reason"][data-i="${i}"]`);const reason=inp?inp.value.trim():'';
+   if((d.d==='Keep my call'||d.d==='It’s intentional')&&!reason){toast('Add one line of why, so it can go in the summary.');if(inp)inp.focus();return 'nr';}
+   S.s4.decisions[i]=d.d;S.s4.reasons[i]=reason;ev('S4 decision',`goal ${i+1}: ${d.d}${reason?' · '+reason:''}`);
+   if(d.d==='It’s intentional')addLog(`Added a rule to your taste file: “${reason}”`);},
+  undodecision(){delete S.s4.decisions[+d.i];ev('undid decision','goal '+(+d.i+1));},
+  saveto(){S.s4.saveTo=d.v;},
+  sendclient(){ if(S.s4.takes.some(t=>!t)&&!S.s4.sendStopSeen){S.s4.sendStop=true;S.s4.sendStopSeen=true;ev('send stop','missing takes');return;} S.s4.saveTo='Client review';A.savesummary();},
+  closestop(){S.s4.sendStop=false;},
+  sendanyway(){S.s4.sendStop=false;S.s4.saveTo='Client review';A.savesummary();},
+  savesummary(){ if(S.s4.takes.some(t=>!t)&&!S.s4.sendStopSeen){S.s4.sendStop=true;S.s4.sendStopSeen=true;ev('send stop','missing takes');return;} S.s4.saveTo=S.s4.saveTo||'Just me';S.s4.summary=true;ev('saved summary',S.s4.saveTo);},
+  backreview(){S.s4.summary=false;},
+  tocheck(){S.check.done=true;S.stage='check';},
+  check(){S.check[d.k]=+d.v;},
+  checkw(){S.check.worth=d.v;},
+  checkdone(){const a=document.querySelector('[data-key="m2ans"]');if(a)S.check.m2ans=a.value.trim();if(S.check.m2ans.length<3){toast('Add a sentence for the last question first.');return 'nr';}S.check.done=true;ev('spot it on another page',S.check.m2ans);ev('slowdown felt',S.check.worth);ev('quick check',`control ${S.check.control} · predict ${S.check.predict} · help ${S.check.help}`);saveSession();},
+  fac(){S.fac=!S.fac;},
+  grade(){const i=+d.i,v=+d.v;S.grade.m[i]=S.grade.m[i]===v?null:v;ev('grade','M'+(i+1)+' = '+(S.grade.m[i]??'cleared'));saveSession();},
+  fric(){const k=d.k;S.grade[k].push(S.stage);S.grade.log.push({k,why:'tapped by facilitator',st:S.stage,auto:false});ev(k==='P'?'good friction':'bad friction',S.stage);saveSession();},
+  fricundo(){const l=S.grade.log.pop();if(l){const a=S.grade[l.k];const i=a.lastIndexOf(l.st);if(i>=0)a.splice(i,1);}saveSession();},
+  jump(){jump(d.s);return 'nr';},
+  reset(){if(confirm('Reset for the next person? This session is saved first.')){saveSession();const pid=S.pid,v=S.version;S=fresh();S.pid=pid;S.version=v;}},
+  probe(){S.probe=d.p||null;if(d.p)ev('probe shown',d.p);},
+  copycsv(){saveSession();const o=summary();const txt=Object.values(o).map(v=>String(v).replace(/[\t\n\r]+/g,' ')).join('\t');navigator.clipboard.writeText(txt).then(()=>toast('Copied. Click the first empty cell in column A of the score sheet and paste.'),()=>toast('Copy failed. Use Download all instead.'));return 'nr';},
+  dl(){saveSession();const all=JSON.parse(localStorage.getItem('proart-sessions')||'[]');const keys=Object.keys(summary());const csv=[keys.map(k=>`"${k}"`).join(','),...all.map(o=>keys.map(k=>`"${String(o[k]??'').replace(/"/g,'""')}"`).join(','))].join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='proart-agent-sessions.csv';a.click();return 'nr';},
+ };
+ if(A[a]){const r=A[a](); if(r!=='nr') render();}
+});
+document.addEventListener('input',e=>{
+ const k=e.target.dataset.key; if(!k) return;
+ if(k==='goal'){S.goals[+e.target.dataset.i].text=e.target.value;}
+ if(k==='explain') S.s2.explain=e.target.value;
+ if(k==='why') S.s3.why=e.target.value;
+ if(k==='m2ans') S.check.m2ans=e.target.value;
+ if(k==='popnote') S.s4.popNote=e.target.value;
+ if(k==='reason'){S.s4.reasons=S.s4.reasons||{};S.s4.reasons[+e.target.dataset.i]=e.target.value;}
+ if(k==='version') S.version=e.target.value;
+ if(S.paused&&S.started&&k!=='version') S.pausedLog=Math.min(S.pausedLog+1,4);
+});
+document.addEventListener('change',e=>{
+ const c=e.target.dataset.chg; if(!c) return;
+ if(c==='logic'){ if(S.paused) S.pausedLog++; setLogic(e.target.value,'her'); render(); }
+ if(c==='menu'){ S.filter.sel=e.target.value==='All'?[]:[e.target.value]; render(); }
+ if(c==='pid'){ S.pid=e.target.value; render(); }
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Enter'&&e.target.dataset.key==='guess'&&e.target.value.trim()){S.s2.guess=e.target.value.trim();S.s2.guessRight=/replac|overwrit|instead|only one|single|first.*(gone|drop|lost)/i.test(S.s2.guess);ev('her guess (typed)',S.s2.guess);render();}
+ if(e.key==='Enter'&&e.target.dataset.key==='ask'){document.querySelector('[data-act="asksend"]').click();}
+ 
+ if(e.key==='Escape'){ if(S.probe){S.probe=null;render();} else if(S.s4.pop){S.s4.pop=null;render();} }
+});
+function jump(s){
+ const keep={pid:S.pid,version:S.version,events:S.events,grade:S.grade,t0:S.t0||Date.now(),goals:S.goals,skills:S.skills};
+ S=fresh(); Object.assign(S,keep); S.started=true; S.s1Done=s!=='s1'; S.fac=false;
+ if(s==='s1'){S.stage='s1';S.tab='brief';S.flyout=true;S.goals=BRIEF_GOALS.map(t=>({orig:t,text:t}));}
+ if(s==='s2'){startS2();}
+ if(s==='s3'){S.s2.fixed=true;S.s2.explained=true;S.filter.logic='toggle';S.stage='s3';openCompare();return;}
+ if(s==='s4'){S.s2.fixed=true;S.s2.explained=true;S.filter.logic='toggle';S.s3.applied='A';startReview();return;}
+ if(s==='check'){S.stage='check';S.check.open=true;}
+ ev('facilitator jump',s); render();
+}
+
+/* scale the 1440x900 desktop to the window */
+function fit(){const st=$('#stage');const k=Math.min(innerWidth/1440,innerHeight/900);st.style.transform=`translate(-50%,-50%) scale(${k})`;}
+addEventListener('resize',fit); fit(); if(!/^#(s1|s2|s3|s4|check)/.test(location.hash)) render(); // deep links render once, already on their station
+/* deep links for the facilitator: #s1 #s2 #s3 #s4 (plus a few preview states for checking the build) */
+(function(){const h=location.hash.slice(1); if(!h) return; const [s,x]=h.split('-');
+ if(['s1','s2','s3','s4','check'].includes(s)) jump(s);
+ if(s==='s2'&&x==='lit'){S.s2.lit=true;}
+ if(s==='s2'&&x==='l1'){goLevel(1);}
+ if(s==='s2'&&x==='l2'){goLevel(1);goLevel(2);}
+ if(s==='s2'&&x==='l3'){goLevel(1);goLevel(2);S.s2.guess='replace';S.s2.guessRight=true;goLevel(3);}
+ if(s==='s2'&&x==='fixed'){setLogic('toggle','her');}
+ if(s==='s3'&&x==='locked'){S.s3.goals=[2];S.s3.pick='B';S.s3.why='cleanest grid';S.s3.view.B='phone';lockPick();}
+ if(s==='s4'&&x==='revealed'){S.s4.takes=['Meets','Meets','Unsure'];S.s4.revealed=true;}
+ if(s==='s4'&&x==='summary'){S.s4.takes=['Meets','Sort of','Meets'];S.s4.summary=true;}
+ if(s==='s1'&&x==='brand'){S.tab='brand';S.flyout=false;}
+ render();})();
+</script>
+</body>
+</html>

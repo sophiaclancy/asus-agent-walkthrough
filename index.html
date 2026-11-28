@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProArt Agent · client review</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --canvas:#0B0B0B; --panel:#161616; --raised:#1F1F1F; --border:#272625; --border-strong:#3C3A37;
+  --text:#F2F0EC; --text2:#B5B0A8; --text3:#8A857E;
+  --gold:#CDAB82; --gold-soft:#2A241C; --ink:#14110D;
+  --grad:linear-gradient(100deg,#DFC9A9 0%,#CDAB82 55%,#B39168 100%);
+  --title:'Figtree',system-ui,sans-serif; --body:'Roboto',system-ui,sans-serif;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#000;color:var(--text);font:16px/1.5 var(--body);-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:8px}
+
+/* 1600x900 stage scaled to the window */
+#stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:center;background:var(--canvas);overflow:hidden}
+.slide{position:absolute;inset:0;padding:96px 120px;display:none;flex-direction:column;opacity:0;transition:opacity .35s var(--ease)}
+.slide.on{display:flex}
+.slide.in{opacity:1}
+
+.kicker{font:600 15px var(--title);letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:20px}
+h1{font:700 88px/1.02 var(--title);letter-spacing:-.025em;max-width:1200px}
+h2{font:700 56px/1.08 var(--title);letter-spacing:-.02em;max-width:1250px}
+h3{font:600 26px/1.25 var(--title)}
+.lede{font-size:26px;line-height:1.45;color:var(--text2);max-width:1100px;margin-top:28px}
+.gold{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.small{font-size:15px;color:var(--text3)}
+.cut{height:1px;background:var(--border-strong);margin:40px 0;position:relative}
+.cut::before{content:"";position:absolute;left:0;top:-3px;width:64px;height:7px;background:var(--gold);clip-path:polygon(0 0,100% 0,92% 100%,0 100%)}
+
+/* title */
+.title-wrap{margin-top:auto;margin-bottom:auto}
+.meta{display:flex;gap:28px;margin-top:56px;color:var(--text3);font-size:17px}
+
+/* two columns */
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:48px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:34px 36px}
+.card.goldline{border-color:var(--gold)}
+.card h3{margin-bottom:16px}
+.card ul{list-style:none;display:grid;gap:12px}
+.card li{font-size:20px;color:var(--text2);padding-left:22px;position:relative}
+.card li::before{content:"";position:absolute;left:0;top:12px;width:9px;height:2px;background:var(--gold)}
+
+/* ava */
+.ava{display:grid;grid-template-columns:420px 1fr;gap:56px;margin-top:44px;align-items:start}
+.avatar{height:420px;border-radius:22px;background:radial-gradient(120% 90% at 30% 20%,#3a3128 0%,#1a1714 55%,#101010 100%);border:1px solid var(--border);display:flex;align-items:flex-end;padding:30px}
+.avatar b{font:700 54px var(--title)}
+.avatar span{display:block;color:var(--text2);font-size:18px;margin-top:4px}
+.facts{display:grid;gap:22px}
+.fact{border-left:2px solid var(--gold);padding-left:22px}
+.fact .l{font-size:14px;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:4px}
+.fact .v{font-size:23px;line-height:1.4}
+
+/* moment context card (client's template) */
+.moment-head{display:flex;align-items:baseline;gap:22px}
+.num{font:700 20px var(--title);color:var(--ink);background:var(--grad);border-radius:999px;width:44px;height:44px;display:grid;place-items:center;flex:none;transform:translateY(-8px)}
+.tmpl{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin:auto 0}
+.tcell{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:26px 24px;display:flex;flex-direction:column;gap:12px;position:relative}
+.tcell:not(:last-child)::after{content:"→";position:absolute;right:-14px;top:24px;color:var(--gold);font-size:18px;z-index:2}
+.tcell .l{font:600 14px var(--title);letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+.tcell .v{font-size:19px;line-height:1.45;color:var(--text)}
+.tcell.her{background:var(--gold-soft);border-color:#5a4a37}
+
+/* why slide */
+.why-big{font:600 50px/1.18 var(--title);letter-spacing:-.015em;max-width:1300px;margin-top:8px}
+.why-row{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:auto}
+.label{font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);margin-bottom:10px}
+.val{font-size:21px;color:var(--text2);line-height:1.5}
+
+/* live slide */
+.slide.live{padding:0}
+.livebar{height:56px;display:flex;align-items:center;gap:16px;padding:0 24px;border-bottom:1px solid var(--border);background:#0e0e0e;flex:none}
+.livebar .dot{width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 4px rgba(205,171,130,.18)}
+.livebar b{font:600 17px var(--title)}
+.livebar{padding-right:200px}
+.livebar .hint{margin-left:auto;font-size:14px;color:var(--text3)}
+.livebar .reset{font-size:14px;color:var(--text2);border:1px solid var(--border-strong);border-radius:8px;padding:6px 12px}
+.livebar .reset:hover{color:var(--text);border-color:var(--gold)}
+.frame{flex:1;position:relative;background:#000}
+.frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#0B0B0B;opacity:0;transition:opacity .25s var(--ease)}
+.frame iframe.ready{opacity:1}
+
+/* metrics */
+.qs{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:44px}
+.q{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:30px}
+.q .l{font:700 15px var(--title);color:var(--gold);letter-spacing:.08em;margin-bottom:12px}
+.q .v{font:600 25px/1.3 var(--title)}
+.q .s{font-size:17px;color:var(--text2);margin-top:12px}
+.bar{margin-top:28px;border:1px solid var(--gold);border-radius:16px;padding:26px 30px;display:flex;gap:36px;align-items:center;background:var(--gold-soft)}
+.bar .v{font-size:21px;color:var(--text)}
+
+/* vision */
+.vision-tag{display:inline-block;font:600 14px var(--title);letter-spacing:.1em;text-transform:uppercase;border:1px dashed var(--gold);color:var(--gold);border-radius:999px;padding:6px 14px;margin-bottom:22px}
+.arc{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:48px}
+.arc .card .p{font:700 15px var(--title);color:var(--text3);letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px}
+.meter{height:6px;border-radius:6px;background:var(--raised);margin:14px 0 18px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--grad)}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-top:52px}
+.step{border-top:2px solid var(--border-strong);padding-top:22px}
+.step.now{border-color:var(--gold)}
+.step .n{font:700 15px var(--title);color:var(--text3);margin-bottom:10px}
+.step.now .n{color:var(--gold)}
+.step .v{font:600 24px/1.3 var(--title)}
+.step .s{font-size:17px;color:var(--text2);margin-top:10px}
+
+/* chrome */
+#nav{position:fixed;right:22px;bottom:18px;display:flex;gap:8px;align-items:center;z-index:20;font-size:13px;color:var(--text3)}
+#nav button{width:38px;height:38px;border-radius:10px;border:1px solid var(--border-strong);background:rgba(16,16,16,.85);color:var(--text2);font-size:16px}
+#nav button:hover{border-color:var(--gold);color:var(--text)}
+#count{min-width:54px;text-align:center}
+body.live #nav{bottom:auto;top:9px}
+#notes{position:fixed;left:22px;bottom:18px;max-width:560px;background:rgba(20,20,20,.96);border:1px solid var(--border-strong);border-radius:14px;padding:18px 20px;font-size:15px;line-height:1.5;color:var(--text2);z-index:20;display:none}
+#notes.on{display:block}
+#notes b{display:block;color:var(--gold);font:600 12px var(--title);letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px}
+#progress{position:fixed;left:0;top:0;height:3px;background:var(--grad);z-index:20;transition:width .4s var(--ease)}
+@media (prefers-reduced-motion:reduce){.slide{transition:none}}
+
+/* background organization slide */
+.org{display:grid;grid-template-columns:820px 1fr;gap:56px;margin-top:40px;align-items:start}
+.panel{background:#121212;border:1px solid var(--border-strong);border-radius:18px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.ph{display:flex;align-items:center;gap:12px;padding:16px 22px;border-bottom:1px solid var(--border)}
+.ph .face{width:30px;height:30px;border-radius:9px;background:var(--grad);display:flex;align-items:center;justify-content:center}
+.ph .face i{display:inline-block;width:4px;height:9px;background:var(--ink);border-radius:3px;margin:0 2px}
+.ph b{font:600 16px var(--title)}
+.ph .quiet{margin-left:auto;font-size:13px;color:var(--text3);display:flex;align-items:center;gap:8px}
+.ph .quiet::before{content:"";width:7px;height:7px;border-radius:50%;background:#6f6a63}
+.pb{padding:18px 22px 22px;display:grid;gap:18px}
+.grp .gl{font:600 12px var(--title);letter-spacing:.12em;text-transform:uppercase;color:var(--text3);margin-bottom:10px}
+.src{display:grid;gap:6px}
+.srow{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:12px;padding:9px 12px;border-radius:10px;background:var(--panel);font-size:15px}
+.srow .ic{width:28px;height:28px;border-radius:7px;background:var(--raised);display:grid;place-items:center;font:500 10px var(--title);color:var(--text2)}
+.srow .o{font-size:13px;color:var(--text3)}
+.srow.warn{background:rgba(242,85,90,.08);border:1px solid rgba(242,85,90,.35)}
+.srow.warn .o{color:#F2878A}
+.batch{border:1px dashed var(--gold);background:var(--gold-soft);border-radius:12px;padding:14px 16px;display:flex;align-items:center;gap:14px}
+.batch .t{font-size:15px;flex:1}
+.batch .t span{display:block;font-size:13px;color:var(--text3);margin-top:2px}
+.btn{font:600 13px var(--title);border-radius:8px;padding:8px 12px;border:1px solid var(--border-strong);color:var(--text2)}
+.btn.g{background:var(--grad);color:var(--ink);border:0}
+.labels{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-size:14px;border-radius:999px;padding:6px 12px;border:1px solid var(--border-strong);color:var(--text2)}
+.chip.her{border-color:var(--gold);color:var(--text)}
+.chip.her em{font-style:normal;color:var(--text3);margin-left:6px}
+.side{display:grid;gap:26px}
+.side .who{font:600 14px var(--title);letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:6px}
+.side .v{font-size:20px;line-height:1.45;color:var(--text2)}
+.flow{margin-top:6px;border-top:1px solid var(--border-strong);padding-top:22px;font-size:18px;color:var(--text)}
+.flow span{color:var(--gold)}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div id="stage">
+
+<!-- 1 title -->
+<section class="slide" data-note="open with the one line. we're showing 3 moments from one night of Ava's project, then where it goes.">
+  <div class="title-wrap">
+    <div class="kicker">ProArt agent · client review</div>
+    <h1>An agent that helps her ship <span class="gold">without doing her thinking for her.</span></h1>
+    <div class="meta"><span>ASUS × BI</span><span>3 moments, live</span><span>and where it goes</span></div>
+  </div>
+</section>
+
+<!-- 2 Ava -->
+<section class="slide" data-note="keep this to 20 seconds. the important bit is she wants to ship AND get better, and she already told the agent front-end logic is a skill she wants to practice.">
+  <div class="kicker">who it’s for</div>
+  <h2>Meet Ava. Client review is tomorrow.</h2>
+  <div class="ava">
+    <div class="avatar"><div><b>Ava</b><span>27 · digital + product designer</span></div></div>
+    <div class="facts">
+      <div class="fact"><div class="l">the project</div><div class="v">Brand, campaign and website for an architecture and interior design firm</div></div>
+      <div class="fact"><div class="l">how she uses AI</div><div class="v">Moderately. It bridges technical gaps, she sets the creative direction</div></div>
+      <div class="fact"><div class="l">what she wants</div><div class="v">To ship <em>and</em> to grow. Front-end logic slipped last project, so she marked it as a skill to practice</div></div>
+      <div class="fact"><div class="l">tonight</div><div class="v">The location filter on the Projects page is broken, and she still has to pick a layout and check everything before sending</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 the idea -->
+<section class="slide" data-note="this is the whole idea. the same task can be busywork or practice depending on her goal, so the agent sets its default from her goal, not the task type.">
+  <div class="kicker">the idea</div>
+  <h2>The agent takes the busywork. <span class="gold">She keeps the judgment.</span></h2>
+  <div class="cols">
+    <div class="card"><h3>The agent takes</h3><ul><li>Setup, filing and retries</li><li>Anything easy to check and easy to undo</li><li>Steps she didn’t say she wants to learn</li></ul></div>
+    <div class="card goldline"><h3>She keeps</h3><ul><li>Setting her own criteria</li><li>Making calls she’ll defend to the client</li><li>Practicing the skill she chose</li><li>Catching what’s off</li></ul></div>
+  </div>
+  <p class="small" style="margin-top:auto">From the team’s friction definition and 19 interviews with early-career creators</p>
+</section>
+
+<!-- BACKGROUND ORGANIZATION -->
+<section class="slide" data-note="not a live moment, this runs quietly the whole project. she opts in once at kickoff. the point is the agent does the filing, she does the grouping and naming, and those labels become her criteria later in compare and review.">
+  <div class="kicker">in the background · from research on</div>
+  <h2>Meanwhile, the agent keeps her stuff organized</h2>
+  <div class="org">
+    <div class="panel" aria-label="example of the organization panel">
+      <div class="ph"><div class="face"><i></i><i></i></div><b>Arden Hale · project sources</b><span class="quiet">filing quietly</span></div>
+      <div class="pb">
+        <div class="grp"><div class="gl">filed for her · 24 items</div>
+          <div class="src">
+            <div class="srow"><div class="ic">Br</div><div>Kickoff brief + brand sheet</div><div class="o">client email</div></div>
+            <div class="srow"><div class="ic">SC</div><div>12 project photos</div><div class="o">StoryCube</div></div>
+            <div class="srow"><div class="ic">Pi</div><div>9 reference sites she saved</div><div class="o">browser</div></div>
+            <div class="srow warn"><div class="ic">Fi</div><div>Old Arden Hale site file</div><div class="o">can’t read · ask for access</div></div>
+          </div>
+        </div>
+        <div class="batch"><div class="t">3 might be duplicates<span>saved for a stopping point, no pings while she works</span></div><button class="btn">not duplicates</button><button class="btn g">merge</button></div>
+        <div class="grp"><div class="gl">her groups + labels</div>
+          <div class="labels">
+            <span class="chip her">calm<em>“lots of white, slow type”</em></span>
+            <span class="chip her">credible to developers<em>“big commercial work up top”</em></span>
+            <span class="chip her">easy to browse</span>
+            <span class="chip">+ label</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="side">
+      <div><div class="who">the agent does</div><div class="v">Files everything as it comes in, shows where each thing is from, and says when it can’t read something</div></div>
+      <div><div class="who">she does</div><div class="v">Groups and names things at a stopping point, with a one-word why if she wants</div></div>
+      <div><div class="who">why it matters</div><div class="v">Sorting refs is part of building taste, so the grouping stays hers</div></div>
+      <div class="flow">Her labels become <span>the goals she judges against</span> in moments 2 and 3</div>
+    </div>
+  </div>
+</section>
+
+<!-- MOMENT 1 -->
+<section class="slide" data-note="read the template left to right. the trigger is something she does (picks 2 locations), not the agent guessing she's stuck.">
+  <div class="moment-head"><div class="num">1</div><div><div class="kicker">moment 1 of 3</div><h2>She’s stuck on the filter</h2></div></div>
+  <div class="tmpl">
+    <div class="tcell"><div class="l">trigger</div><div class="v">She picks 2 locations and the first one drops. Or 75 seconds pass with no fix</div></div>
+    <div class="tcell"><div class="l">where</div><div class="v">A small gold dot on the agent’s corner spot. Never a popup</div></div>
+    <div class="tcell"><div class="l">agent knows</div><div class="v">It’s her filter, and front-end logic is a skill she wants to practice</div></div>
+    <div class="tcell her"><div class="l">she does</div><div class="v">Taps the dot when she’s ready. Nudge, then “what do you think is off?”, then the pattern on a copy. Show answer is always there</div></div>
+    <div class="tcell"><div class="l">after</div><div class="v">The fix is logged with undo. If she switches to “get it done”, it’s done and logged as skipped</div></div>
+  </div>
+</section>
+<section class="slide live" data-src="demo.html#s2" data-note="click 'Bay Area' then 'Seattle' a couple times, the first one drops and the dot lights. tap the dot, show the nudge, then 'what do you think is off'. say: she can hit show answer any time.">
+  <div class="livebar"><span class="dot"></span><b>Moment 1 · stuck</b><span class="hint">click 2 locations, the first one drops, then the dot shows up</span><button class="reset">restart</button></div>
+  <div class="frame"></div>
+</section>
+<section class="slide" data-note="land the why. every hint costs a bit of learning, so it starts as small as possible.">
+  <div class="kicker">what it builds</div>
+  <div class="why-big">She finds the cause herself, so next time she spots it <span class="gold">without the agent.</span></div>
+  <div class="why-row">
+    <div><div class="label">why it starts so small</div><div class="val">Every hint costs a bit of learning, so the agent offers the smallest one first and she decides when to go further</div></div>
+    <div><div class="label">backed by</div><div class="val">OBS-014 and OBS-053 on learning through failed attempts, client feedback that every hint costs learning, Chi on self-explanation</div></div>
+  </div>
+</section>
+
+<!-- MOMENT 2 -->
+<section class="slide" data-note="the key is she commits before the agent shows its read. neither and mix are real options.">
+  <div class="moment-head"><div class="num">2</div><div><div class="kicker">moment 2 of 3</div><h2>She picks a filter layout</h2></div></div>
+  <div class="tmpl">
+    <div class="tcell"><div class="l">trigger</div><div class="v">She opens the layout options for the filter</div></div>
+    <div class="tcell"><div class="l">where</div><div class="v">A compare view inside her workspace, desktop and phone side by side</div></div>
+    <div class="tcell"><div class="l">agent knows</div><div class="v">Her 3 kickoff goals and the client’s brief</div></div>
+    <div class="tcell her"><div class="l">she does</div><div class="v">Picks against her own goals before seeing the agent’s read. Neither or mix count too</div></div>
+    <div class="tcell"><div class="l">after</div><div class="v">The agent’s read appears, with “the brief also mentions” if she missed something. She applies with undo</div></div>
+  </div>
+</section>
+<section class="slide live" data-src="demo.html#s3" data-note="tick one of her goals, flip layout B to phone (the filters disappear), pick one and lock it. then show the agent's read and the brief flag.">
+  <div class="livebar"><span class="dot"></span><b>Moment 2 · deciding</b><span class="hint">check layout B on phone, then pick and lock before the agent’s read</span><button class="reset">restart</button></div>
+  <div class="frame"></div>
+</section>
+<section class="slide" data-note="a difference between her and the agent isn't a mistake. the point is her reason is hers.">
+  <div class="kicker">what it builds</div>
+  <div class="why-big">She judges options against criteria <span class="gold">she can name,</span> not just what looks nicest.</div>
+  <div class="why-row">
+    <div><div class="label">why she goes first</div><div class="val">If the agent’s pick comes first, her reason becomes the agent’s reason. A difference between them isn’t a mistake</div></div>
+    <div><div class="label">backed by</div><div class="val">OBS-105 on hidden constraints, OBS-070, client feedback on neither/mix and brief gaps</div></div>
+  </div>
+</section>
+
+<!-- MOMENT 3 -->
+<section class="slide" data-note="trigger is a click she makes anyway, ready to send.">
+  <div class="moment-head"><div class="num">3</div><div><div class="kicker">moment 3 of 3</div><h2>She checks it before the client sees it</h2></div></div>
+  <div class="tmpl">
+    <div class="tcell"><div class="l">trigger</div><div class="v">She hits “ready to send”</div></div>
+    <div class="tcell"><div class="l">where</div><div class="v">A review panel next to the live page</div></div>
+    <div class="tcell"><div class="l">agent knows</div><div class="v">Her goals, what got built and the final photos</div></div>
+    <div class="tcell her"><div class="l">she does</div><div class="v">Rates each goal first. Meets, sort of, not yet, or unsure. Unsure gets one guiding question</div></div>
+    <div class="tcell"><div class="l">after</div><div class="v">The agent’s read shows where they differ. She fixes, marks it intentional, or lets it go, then saves a summary</div></div>
+  </div>
+</section>
+<section class="slide live" data-src="demo.html#s4" data-note="rate the 3 goals first, put one on unsure to show the guiding question. then reveal the agent's read. you can flag something on the page to show she can catch things herself.">
+  <div class="livebar"><span class="dot"></span><b>Moment 3 · review</b><span class="hint">rate her goals first, then reveal the agent’s read</span><button class="reset">restart</button></div>
+  <div class="frame"></div>
+</section>
+<section class="slide" data-note="the point is she catches things on her own, including what the agent misses.">
+  <div class="kicker">what it builds</div>
+  <div class="why-big">She catches what’s off before the client does, <span class="gold">even what the agent misses.</span></div>
+  <div class="why-row">
+    <div><div class="label">why she rates first</div><div class="val">Confidence isn’t competence. Rating before seeing the agent’s read shows what she actually noticed</div></div>
+    <div><div class="label">backed by</div><div class="val">client feedback that confidence ≠ competence, OBS-012, OBS-096</div></div>
+  </div>
+</section>
+
+<!-- vision -->
+<section class="slide" data-note="be clear this part isn't built yet. it's where the idea goes.">
+  <span class="vision-tag">vision · not built yet</span>
+  <h2>Over time, the help steps back as <span class="gold">her judgment grows.</span></h2>
+  <div class="arc">
+    <div class="card"><div class="p">project 1</div><div class="meter"><i style="width:85%"></i></div><h3>Lots of scaffolding</h3><p class="val" style="margin-top:10px">Small hints, guiding questions, the agent asks for her criteria</p></div>
+    <div class="card"><div class="p">project 3</div><div class="meter"><i style="width:50%"></i></div><h3>Her taste file fills in</h3><p class="val" style="margin-top:10px">Her reasons and criteria carry into each kickoff</p></div>
+    <div class="card"><div class="p">project 6</div><div class="meter"><i style="width:20%"></i></div><h3>She’s her own mentor</h3><p class="val" style="margin-top:10px">The agent mostly handles busywork. She sets the bar</p></div>
+  </div>
+  <p class="small" style="margin-top:auto">A direction, not built yet</p>
+</section>
+
+<!-- next -->
+<section class="slide" data-note="end on the ask, feedback on the moments before hi fi.">
+  <div class="kicker">next</div>
+  <h2>Where we go from here</h2>
+  <div class="steps" style="grid-template-columns:repeat(3,1fr)">
+    <div class="step now"><div class="n">01 · now</div><div class="v">Your feedback on these moments</div></div>
+    <div class="step"><div class="n">02</div><div class="v">Hi fi build</div><div class="s">The team builds out every moment from these screens, same look and polish</div></div>
+    <div class="step"><div class="n">03</div><div class="v">Final presentation</div><div class="s">The full flow, end to end</div></div>
+  </div>
+</section>
+
+</div>
+
+<div id="notes"><b>presenter notes · N to hide</b><span></span></div>
+<nav id="nav" aria-label="slides">
+  <span id="count"></span>
+  <button id="prev" aria-label="previous slide">←</button>
+  <button id="next" aria-label="next slide">→</button>
+</nav>
+
+<script>
+const slides=[...document.querySelectorAll('.slide')];
+let i=0;
+const stage=document.getElementById('stage');
+function fit(){const k=Math.min(innerWidth/1600,innerHeight/900);stage.style.transform=`translate(-50%,-50%) scale(${k})`;}
+addEventListener('resize',fit);fit();
+
+function loadLive(s){
+  const f=s.querySelector('.frame'); if(!f) return;
+  const [file,hash]=s.dataset.src.split('#');
+  f.innerHTML=`<iframe title="live prototype" src="${file}?r=${Date.now()}#${hash}"></iframe>`;
+  const fr=f.querySelector('iframe'); fr.onload=()=>setTimeout(()=>fr.classList.add('ready'),120);
+}
+function unloadLive(s){const f=s.querySelector('.frame'); if(f) f.innerHTML='';}
+
+function show(n){
+  n=Math.max(0,Math.min(slides.length-1,n));
+  const old=slides[i]; old.classList.remove('in','on'); unloadLive(old);
+  i=n; const s=slides[i]; s.classList.add('on'); requestAnimationFrame(()=>s.classList.add('in'));
+  if(s.dataset.src) loadLive(s);
+  document.getElementById('count').textContent=`${i+1} / ${slides.length}`;
+  document.getElementById('progress').style.width=`${(i+1)/slides.length*100}%`;
+  document.querySelector('#notes span').textContent=s.dataset.note||'';
+  document.body.classList.toggle('live',!!s.dataset.src);
+  history.replaceState(null,'','#'+(i+1));
+  window.focus();
+}
+document.getElementById('prev').onclick=()=>show(i-1);
+document.getElementById('next').onclick=()=>show(i+1);
+document.querySelectorAll('.reset').forEach(b=>b.onclick=()=>loadLive(slides[i]));
+addEventListener('keydown',e=>{
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();show(i+1);}
+  if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();show(i-1);}
+  if(e.key==='n'||e.key==='N')document.getElementById('notes').classList.toggle('on');
+  if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}
+});
+const start=parseInt(location.hash.slice(1))-1;
+slides[0].classList.add('on','in');
+show(isNaN(start)?0:start);
+</script>
+</body>
+</html>
